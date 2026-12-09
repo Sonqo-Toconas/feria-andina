@@ -184,3 +184,23 @@ No se confirma una vulnerabilidad explotable en el código revisado. Los siguien
 6. Incorporar `npm audit` a CI cuando se implemente el pipeline, sin reemplazar la revisión periódica de lockfiles.
 
 Este informe es exclusivamente diagnóstico. No declara hallazgos corregidos.
+
+## Seguimiento P031 — SEC03
+
+Este seguimiento complementa el diagnóstico histórico de P028 sin modificarlo. La categoría asociada es **OWASP A09:2025 — Fallas en el registro y monitoreo de seguridad**. La deficiencia concreta corregida fue la falta de emisión de eventos de rechazo en los middleware de identidad y autorización de pedidos (`validarIdentidadAutenticada` y `autorizarComprador`). No se afirma que se haya corregido toda la categoría OWASP A09.
+
+### Resultados RED/GREEN
+
+- **RED de P029:** tres pruebas fallaron por ausencia de eventos y una aprobó; código de salida 1. La [evidencia RED original](evidencias/m4/seguridad-red.txt) se conserva intacta.
+- **GREEN de P030:** las cuatro pruebas de seguridad aprobaron; también aprobaron 142 pruebas ordinarias en nueve archivos. TypeScript y compilación fueron correctos. Cobertura: statements 82.21%, branches 87.13%, functions 78.57% y lines 82.97%. La [evidencia GREEN original](evidencias/m4/seguridad-green.txt) se conserva intacta.
+- `api/tests/pedidos.seguridad.test.ts` mantiene el SHA256 esperado `450B449670FB555057A393A4068009BEAF6E73D4B54D759E37AF22DFC145F883`.
+
+La revisión del diff local confirmó que los cambios de producción corresponden exclusivamente a SEC03: emisión de eventos para los rechazos 401 y 403 en el middleware de pedidos. Los controles, el orden y las respuestas de autenticación y autorización no cambiaron; no hubo modificaciones del control de acceso.
+
+### Protección de datos y limitaciones
+
+Los eventos usan valores canónicos definidos por el servidor: tipo de rechazo, método, ruta, estado y fecha. No incorporan credenciales, cookies, cabeceras, identidad, body, query, mensajes internos de excepciones ni contenido arbitrario del cliente. El caso SEG03 comprueba que marcadores sintéticos enviados en autorización, cookie y body no aparezcan en el registro.
+
+La emisión mediante `console.warn` no implica almacenamiento persistente, monitoreo centralizado ni alertas automáticas. La corrección cubre únicamente los rechazos de identidad y autorización de `POST /api/pedidos`; la autenticación real sigue pendiente y la ruta mantiene el comportamiento fail-closed. La telemetría del despliegue no fue evaluada.
+
+Como comprobación adicional queda pendiente una prueba específica para el comportamiento cuando `console.warn` lanza una excepción síncrona. La verificación completa de PostgreSQL y frontend será ejecutada por el desarrollador después de esta revisión; no se anticipan aquí sus resultados.

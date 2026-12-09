@@ -13,7 +13,13 @@ import type { CodigoErrorPedido, IdentidadAutenticada } from "../tipos/pedidos.j
 
 const MAXIMO_ENTERO_POSTGRES = 2_147_483_647;
 const LIMITE_BODY_BYTES = 32_768;
+const METODO_PEDIDOS = "POST";
+const RUTA_PEDIDOS = "/api/pedidos";
 const solicitudesConBodyJsonVacio = new WeakSet<object>();
+
+type EventoRechazoAcceso =
+  | { evento: "ACCESO_NO_AUTENTICADO"; estado: 401 }
+  | { evento: "ACCESO_NO_AUTORIZADO"; estado: 403 };
 
 export interface ContextoPedidos extends Record<string, unknown> {
   identidadAutenticada?: IdentidadAutenticada | null;
@@ -90,6 +96,20 @@ function responderError(
   });
 }
 
+function registrarEventoRechazoAcceso(evento: EventoRechazoAcceso): void {
+  try {
+    console.warn(JSON.stringify({
+      evento: evento.evento,
+      metodo: METODO_PEDIDOS,
+      ruta: RUTA_PEDIDOS,
+      estado: evento.estado,
+      fecha: new Date().toISOString(),
+    }));
+  } catch {
+    // Un fallo del mecanismo de registro no debe alterar el rechazo HTTP.
+  }
+}
+
 function esIdentidadValida(valor: unknown): valor is IdentidadAutenticada {
   if (typeof valor !== "object" || valor === null) {
     return false;
@@ -128,6 +148,10 @@ export const validarIdentidadAutenticada: ManejadorPedidos = (
   siguiente,
 ) => {
   if (!esIdentidadValida(respuesta.locals.identidadAutenticada)) {
+    registrarEventoRechazoAcceso({
+      evento: "ACCESO_NO_AUTENTICADO",
+      estado: 401,
+    });
     responderError(
       respuesta,
       401,
@@ -145,6 +169,10 @@ export const autorizarComprador: ManejadorPedidos = (
   siguiente,
 ) => {
   if (respuesta.locals.identidadAutenticada?.rol !== "comprador") {
+    registrarEventoRechazoAcceso({
+      evento: "ACCESO_NO_AUTORIZADO",
+      estado: 403,
+    });
     responderError(
       respuesta,
       403,
