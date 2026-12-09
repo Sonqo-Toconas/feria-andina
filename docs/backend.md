@@ -24,7 +24,8 @@ Recibe un carrito JSON y delega toda validación de negocio, cálculo monetario 
 ```json
 {
   "productos": [
-    { "productoId": 18, "cantidad": 2 }
+    { "productoId": 18, "cantidad": 2 },
+    { "productoId": 27, "cantidad": 1 }
   ]
 }
 ```
@@ -53,6 +54,25 @@ La respuesta se envuelve bajo `data.pedidos`; los importes siguen siendo cadenas
           }
         ],
         "total": "124000.00"
+      },
+      {
+        "id": 102,
+        "compradorId": 31,
+        "cooperativaId": 8,
+        "estado": "recibido",
+        "confirmadoEn": "2026-12-09T12:00:00.000Z",
+        "preparadoEn": null,
+        "entregadoEn": null,
+        "moneda": "ARS",
+        "lineas": [
+          {
+            "productoId": 27,
+            "cantidad": 1,
+            "precioUnitario": "14500.50",
+            "subtotal": "14500.50"
+          }
+        ],
+        "total": "14500.50"
       }
     ]
   }
@@ -65,7 +85,11 @@ El servidor real usa por ahora un resolvedor que devuelve identidad ausente. Por
 
 Errores del endpoint según [API de pedidos](api-pedidos.md): `400 SOLICITUD_INVALIDA` y `PRODUCTO_DUPLICADO`; `401 NO_AUTENTICADO`; `403 ROL_NO_AUTORIZADO`; `404 PRODUCTO_NO_ENCONTRADO`; `409 PRODUCTO_NO_DISPONIBLE`, `STOCK_INSUFICIENTE` y `CONFLICTO_CONCURRENTE`; `413 CUERPO_DEMASIADO_GRANDE`; `415 TIPO_CONTENIDO_NO_ADMITIDO`; `500 ERROR_INTERNO`. La forma de error es `{ "error": { "code": "...", "message": "...", "details": [] } }`. Los errores de catálogo conservan su formato anterior `{ "error": "..." }`.
 
-Las pruebas nuevas de `tests/pedidos.http.test.ts` son ordinarias, usan Supertest/Vitest y dobles tipados, y no se conectan a PostgreSQL. Resultados reales de P018 desde `api/`: `npm.cmd run typecheck` aprobado, `npm.cmd run build` aprobado y `npm.cmd test` con 127 pruebas aprobadas en 8 archivos (24 HTTP nuevas). No se ejecutó `npm.cmd run test:integration` ni se utilizó una base real. La integración transaccional con PostgreSQL, autenticación real, GET/PATCH de pedidos e idempotencia quedan pendientes.
+Las pruebas nuevas de `tests/pedidos.http.test.ts` son ordinarias, usan Supertest/Vitest y dobles tipados, y no se conectan a PostgreSQL. Resultados históricos de P018 desde `api/`: `npm.cmd run typecheck` aprobado, `npm.cmd run build` aprobado y `npm.cmd test` con 127 pruebas aprobadas en 8 archivos (24 HTTP nuevas). No se ejecutó `npm.cmd run test:integration` en P018. La integración transaccional con PostgreSQL, autenticación real, GET/PATCH de pedidos e idempotencia quedan pendientes.
+
+En M4.3, las migraciones 001 y 002 ya fueron aplicadas y verificadas estructuralmente en desarrollo y pruebas. Esto no significa que se hayan ejecutado las cinco pruebas manuales específicas de restricciones documentadas para el esquema; no se afirma aquí que estén comprobadas.
+
+Resultados reales de P020 desde `api/`: `npm.cmd run typecheck` y `npm.cmd run build` aprobados; `npm.cmd test` aprobó 138 pruebas en 8 archivos. La suite enfocada `npm.cmd test -- --run tests/pedidos.servicio.test.ts` aprobó 31 pruebas. No se ejecutó integración PostgreSQL ni se accedió a una base real durante P020.
 
 ## Variables de entorno
 
@@ -150,7 +174,7 @@ Los endpoints existentes del catálogo conservan el formato `{ "error": "..." }`
 
 ## Resultados de verificación y limitaciones
 
-Verificación ejecutada desde `api/`: `npm.cmd run typecheck` y `npm.cmd run build` finalizaron correctamente; `npm.cmd test` aprobó **59 pruebas en 3 archivos**. `npm.cmd run test:integration` aprobó **10 pruebas en 1 archivo** contra PostgreSQL real. Las pruebas ordinarias permanecen independientes de PostgreSQL.
+Resultados históricos de la etapa inicial del backend (M3), ejecutados desde `api/`: `npm.cmd run typecheck` y `npm.cmd run build` finalizaron correctamente; `npm.cmd test` aprobó **59 pruebas en 3 archivos**. `npm.cmd run test:integration` aprobó **10 pruebas en 1 archivo** contra PostgreSQL real. No son resultados de P020; las pruebas ordinarias actuales permanecen independientes de PostgreSQL.
 
 - No se implementan creación, edición ni eliminación de productos, autenticación real ni otros endpoints de pedidos.
 - No se ejecutan migraciones ni seeds automáticamente.

@@ -15,7 +15,7 @@ Solicitud de ejemplo:
 }
 ```
 
-Respuesta abreviada; cada elemento incluye los campos completos de `PedidoConfirmadoDto`:
+Respuesta de ejemplo para los dos productos solicitados, agrupados en pedidos de sus respectivas cooperativas:
 
 ```json
 {
@@ -39,6 +39,25 @@ Respuesta abreviada; cada elemento incluye los campos completos de `PedidoConfir
 					}
 				],
 				"total": "124000.00"
+			},
+			{
+				"id": 102,
+				"compradorId": 31,
+				"cooperativaId": 8,
+				"estado": "recibido",
+				"confirmadoEn": "2026-12-09T12:00:00.000Z",
+				"preparadoEn": null,
+				"entregadoEn": null,
+				"moneda": "ARS",
+				"lineas": [
+					{
+						"productoId": 27,
+						"cantidad": 1,
+						"precioUnitario": "14500.50",
+						"subtotal": "14500.50"
+					}
+				],
+				"total": "14500.50"
 			}
 		]
 	}
@@ -70,9 +89,22 @@ Pruebas ordinarias con Vitest y Supertest, usando servicios y repositorios doble
 
 - `npm.cmd run typecheck`: aprobado.
 - `npm.cmd run build`: aprobado.
-- `npm.cmd test`: 127 pruebas aprobadas en 8 archivos, incluidas 24 pruebas HTTP nuevas.
+- `npm.cmd test`: 127 pruebas aprobadas en 8 archivos, incluidas 24 pruebas HTTP nuevas. Este es el resultado histórico de P018 y la línea base previa a P020.
 
 No se ejecutó `npm.cmd run test:integration`; no se accedió a PostgreSQL. La suite HTTP valida la integración Express-servicio con dobles, no la atomicidad/concurrencia real ni el despliegue. La autenticación, las rutas GET/PATCH de pedidos, la idempotencia persistente y la integración del frontend siguen fuera de alcance.
+
+## P020 — casos borde de stock
+
+Resultados reales de esta ejecución desde `api/`:
+
+- `npm.cmd run typecheck`: aprobado.
+- `npm.cmd run build`: aprobado.
+- `npm.cmd test`: 138 pruebas aprobadas en 8 archivos, 11 más que la línea base P018.
+- `npm.cmd test -- --run tests/pedidos.servicio.test.ts`: 31 pruebas aprobadas.
+
+Se incorporaron pruebas unitarias identificadas para stock cero/exacto/excedido, insuficiencia en carritos de una y varias cooperativas, respuesta parcial, producto inactivo, precio cero, duplicados, consumo parcial y cantidades negativas/decimales. Se reforzaron las comprobaciones del pedido exacto y del carrito multicooperativa. Estas pruebas observan llamadas a dobles y secuencia transaccional; no demuestran rollback ni persistencia en PostgreSQL. No se ejecutó la suite de integración ni se conectó a PostgreSQL durante P020.
+
+Durante M4.3, las migraciones 001 y 002 ya fueron aplicadas y verificadas estructuralmente en desarrollo y pruebas. Esa verificación no afirma que se hayan ejecutado las cinco pruebas manuales específicas de restricciones documentadas para el esquema; estas permanecen pendientes.
 
 ## Alcance
 

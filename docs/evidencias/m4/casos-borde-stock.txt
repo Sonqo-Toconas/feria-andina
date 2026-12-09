@@ -1,0 +1,124 @@
+Voy a contrastar el flujo real de confirmación, sus validaciones y restricciones de base de datos con los tests existentes. Mantendré el trabajo en modo solo lectura y separaré lo que efectivamente se prueba de lo que solo parece estar contemplado en la implementación.
+
+Read memory
+
+Empiezo por los contratos y la documentación del módulo de pedidos; eso fija qué significa “confirmar” antes de evaluar casos límite en el servicio y en PostgreSQL. Luego lo cruzo con las pruebas, sin asumir que una respuesta simulada cubre el comportamiento real de la transacción.
+
+Read 
+
+Read 
+
+Read , lines 1 to 240
+
+Read 
+
+Read 
+
+La documentación define confirmación atómica de todo el carrito, con un pedido por cooperativa, bloqueo de productos y descuento condicional. También advierte que el esquema no puede garantizar pedidos con al menos una línea y que los dobles no demuestran rollback ni concurrencia reales; ahora reviso los detalles concretos de implementación y los nombres exactos de las pruebas.
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+En el código, el orden importa: la identidad y el rol se validan antes de abrir conexión; los datos del carrito, antes de `BEGIN`; luego se bloquean filas, se comprueba stock, se insertan pedidos/detalles y se descuenta stock antes del `COMMIT`. Para clasificar correctamente la cobertura, falta ver qué resultados observan los dobles y cuáles no pueden verificar.
+
+Read , lines 220 to 460
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+El contraste de pruebas confirma una diferencia importante: varias suites prueban el código de error y la secuencia `BEGIN`/`ROLLBACK`, pero sus dobles no guardan stock, pedidos ni detalles; por eso no las tomaré como prueba del efecto persistido. Estoy organizando los casos por el punto de fallo y señalando qué exige una base real, especialmente en concurrencia y confirmación incierta.
+
+### 1. Regla de negocio analizada
+
+Al confirmar un carrito válido, el servicio debe verificar la identidad y el rol del comprador, y luego confirmar **todo el carrito de forma atómica**: comprueba que cada producto exista, esté activo, pertenezca a una cuenta con rol cooperativa y tenga stock suficiente; crea un pedido por cooperativa, guarda sus detalles con precios tomados de PostgreSQL y descuenta las cantidades solicitadas.
+
+El descuento usa `stock >= cantidad` como condición defensiva. Un carrito exitoso debe descontar cada producto una sola vez; cualquier fallo antes de confirmar la transacción debe impedir que queden pedidos, detalles o descuentos parciales. La migración limita el stock a un `INTEGER` no negativo y la cantidad de cada detalle a un entero positivo, pero no puede garantizar por sí sola que un pedido tenga líneas.
+
+**Cobertura** en la tabla se refiere al escenario completo, incluidos sus efectos esperados. “Parcial” significa que existe una prueba relacionada, pero no verifica todo el resultado descrito. Las pruebas citadas se identificaron leyendo el código; no ejecuté la suite ni me conecté a PostgreSQL.
+
+### 2. Propuesta de casos borde
+
+| ID | Regla de negocio evaluada | Condiciones iniciales y entrada | Resultado esperado y efectos | Justificación | Prueba recomendada y cobertura existente |
+|---|---|---|---|---|---|
+| CB01 | Stock cero no permite comprar. | Producto activo con `stock=0`; solicitar `cantidad=1`. | `STOCK_INSUFICIENTE` (409); ningún pedido ni detalle, stock sin cambios. | Límite inferior del stock disponible. | Unitaria del servicio. **Parcial**: `pedidos.servicio.test.ts`, “rechaza productos inexistentes, inactivos y con stock insuficiente”; comprueba el error, no los efectos persistidos. |
+| CB02 | Se permite consumir todo el stock disponible. | Producto activo con `stock=3`; solicitar `cantidad=3`. | Confirmación (201); un pedido y un detalle; el stock queda en cero. | Comprueba la igualdad, no solo el caso “hay suficiente”. | Unitaria del servicio. **Parcial**: `pedidos.servicio.test.ts`, “confirma una compra con stock exacto”; verifica la llamada al descuento, no el stock resultante. |
+| CB03 | Una unidad por encima del stock debe rechazarse. | Producto activo con `stock=3`; solicitar `cantidad=4`. | `STOCK_INSUFICIENTE` (409); sin pedidos, detalles ni descuentos durables. | Detecta errores de comparación en el límite superior disponible. | Unitaria del servicio. **Ausente** como límite de exceso por una unidad; el caso existente usa stock cero. |
+| CB04 | Un producto insuficiente invalida el carrito completo. | Dos productos de la misma cooperativa; el primero tiene stock suficiente y el segundo no. | `STOCK_INSUFICIENTE` (409); ningún pedido o detalle y ambos stocks intactos. | El servicio comprueba todos los stocks antes de insertar pedidos; conviene proteger esa secuencia. | Unitaria del servicio con doble con estado. **Ausente** para insuficiencia en una línea posterior. |
+| CB05 | Un carrito de varias cooperativas también es atómico. | Productos de dos cooperativas; uno de ellos tiene stock insuficiente. | `STOCK_INSUFICIENTE` (409); no se confirma pedido de ninguna cooperativa ni se descuenta stock. | Evita confirmar parcialmente el carrito agrupado. | Unitaria del servicio y, como garantía de persistencia, integración. **Ausente** para este caso de stock; la prueba de éxito multicooperativa no cubre el rechazo. |
+| CB06 | Un producto inexistente invalida el carrito antes de escribir. | Carrito con un producto válido y otro ID inexistente. | `PRODUCTO_NO_ENCONTRADO` (404); sin pedidos, detalles ni descuentos. | La consulta puede devolver solo una parte de los IDs solicitados. | Unitaria del servicio. **Parcial**: `pedidos.servicio.test.ts`, “rechaza productos inexistentes, inactivos y con stock insuficiente”; el caso de producto inexistente usa una lista vacía, no una respuesta parcial. |
+| CB07 | Un producto inactivo no se puede comprar aunque tenga stock. | Producto inactivo con stock superior a cero; cantidad dentro del stock. | `PRODUCTO_NO_DISPONIBLE` (409); sin pedido, detalle ni descuento. | La actividad es una condición distinta de la disponibilidad de stock. | Unitaria del servicio. **Parcial**: misma prueba de CB01; verifica el código, no que se eviten las escrituras. |
+| CB08 | Un descuento defensivo que no afecta exactamente una fila debe fallar. | Producto previamente leído y bloqueado; `descontarStock` informa que modificó cero filas o más de una. | `CONFLICTO_CONCURRENTE` (409) y rollback; no debe quedar una confirmación parcial. | El repositorio exige exactamente una fila modificada. Con el bloqueo previo, cero filas no representa necesariamente una carrera normal; también protege frente a inconsistencias. | Unitaria de repositorio y servicio. **Parcial**: `pedidos.repositorio.test.ts`, “devuelve false si el descuento no modifica exactamente una fila”; `pedidos.servicio.test.ts`, “hace rollback si falla el segundo descuento después del primero”. Los dobles no prueban una carrera real. |
+| CB09 | Si falla un descuento después de otro exitoso, se revierten ambos. | Carrito con dos productos; primer descuento simulado como exitoso y segundo como fallido. | `CONFLICTO_CONCURRENTE` (409); rollback de pedidos, detalles y primer descuento. | Protege la atomicidad frente a un fallo tardío. | Unitaria del servicio. **Parcial**: `pedidos.servicio.test.ts`, “hace rollback si falla el segundo descuento después del primero”; observa el rollback, no la restauración real del stock. |
+| CB10 | El éxito multicooperativa descuenta cada producto asociado al pedido correcto. | Dos productos pertenecientes a cooperativas distintas, ambos activos y con stock suficiente. | Confirmación (201); un pedido por cooperativa, detalles correctos y un descuento por producto. | Verifica que agrupar pedidos no omita ni duplique el descuento. | Unitaria del servicio. **Parcial**: `pedidos.servicio.test.ts`, “confirma varias cooperativas en orden estable”; comprueba el orden de pedidos, no todos los descuentos y sus efectos. |
+| CB11 | Un precio cero no impide descontar stock. | Producto activo con stock suficiente y precio `0`; cantidad positiva. | Confirmación (201); subtotal y total `0.00`, con descuento normal de stock. | La migración permite precio cero; no debe confundirse precio cero con producto no disponible. | Unitaria del servicio, complementada por utilidad monetaria. **Parcial**: `importes.test.ts`, “convierte precio cero”; no prueba la confirmación ni el descuento. |
+| CB12 | Un producto repetido se rechaza antes de iniciar la transacción. | El mismo `productoId` aparece dos veces en `productos`, aunque las cantidades sumen una cantidad válida. | `PRODUCTO_DUPLICADO` (400); no conectar a PostgreSQL ni crear pedidos, detalles o descuentos. | La entrada no consolida cantidades repetidas; la PK del detalle también impide repetir producto en un pedido. | Unitaria de validación y del servicio. **Parcial**: `pedidos.validacion.test.ts`, “rechaza productos repetidos”; no verifica que el servicio no conecte para este error. |
+| CB13 | El límite del carrito es 100 productos distintos. | Entrada con exactamente 100 y con 101 productos distintos. | 100 supera la validación; 101 da `SOLICITUD_INVALIDA` (400) antes de conectar. El éxito de 100 dependerá también del stock de cada producto. | Comprueba ambos lados del límite declarado. | Unitaria de validación y del servicio. **Parcial en el flujo total**: `pedidos.validacion.test.ts`, “rechaza más de cien productos distintos” y “acepta exactamente cien productos y el máximo INTEGER”; no confirma descuentos de un carrito de 100. |
+| CB14 | La cantidad debe respetar los límites de `INTEGER`. | Cantidad `0`, `2147483648` y `2147483647`; para el máximo, producto con stock máximo. | Cero o exceso: `SOLICITUD_INVALIDA` (400), sin conectar. Máximo con stock suficiente: podría confirmarse, dejando stock en cero si la cantidad coincide. | El máximo es válido para la entrada y para `detalle_pedido.cantidad`; probar la validación no prueba el descuento SQL en el límite. | Unitaria de validación/utilidad y PostgreSQL real para el extremo persistido. **Parcial**: `pedidos.validacion.test.ts`, “acepta exactamente cien productos y el máximo INTEGER”; `importes.test.ts`, “multiplica el precio máximo por la cantidad máxima con resultado exacto”. |
+| CB15 | La cuenta propietaria debe tener rol cooperativa. | Producto con stock positivo cuya cuenta propietaria no tiene rol cooperativa. | `ROL_NO_AUTORIZADO` (403); sin pedido, detalle ni descuento. | La FK del producto solo garantiza que exista un usuario, no su rol. | Unitaria del servicio; integración para contrastar rol y datos reales. **Parcial**: `pedidos.servicio.test.ts`, “rechaza una cooperativa propietaria con rol incorrecto”; `pedidos.repositorio.test.ts`, “verifica cooperativas por rol y orden”. Ambos usan dobles. |
+| CB16 | Dos compradores no pueden consumir la misma última unidad. | Dos confirmaciones concurrentes para el mismo producto con stock `1`, cada una solicitando `1`. | Si una confirma primero, la otra debe fallar por stock insuficiente; un pedido/detalle confirmado y stock final cero. Si la primera revierte, la segunda podría confirmar. | Comprueba bloqueo y resultado observable bajo concurrencia real. | Integración PostgreSQL con transacciones simultáneas. **Ausente** en las pruebas consultadas. |
+| CB17 | La activación del producto debe ser coherente con el bloqueo concurrente. | Una transacción desactiva el producto mientras otra intenta confirmarlo. | Bajo el supuesto de aislamiento `READ COMMITTED`: si la desactivación se confirma primero, la compra se rechaza sin escrituras; si la confirmación bloquea primero, esta puede completar y la desactivación espera. | `SELECT ... FOR UPDATE` debe serializar el acceso a la fila; los dobles no reproducen esa espera. | Integración PostgreSQL concurrente. **Ausente**. |
+| CB18 | Un error tras insertar parte del pedido revierte todo el carrito. | Fallo al insertar una línea o el segundo pedido después de que ya hubo inserciones en la transacción. | `ERROR_INTERNO` (500); no debe quedar ningún pedido, detalle ni descuento confirmado. | La migración no exige que cada pedido tenga al menos un detalle; la atomicidad depende del rollback del servicio. | Unitaria del servicio para la secuencia e integración PostgreSQL para los efectos. **Parcial**: `pedidos.servicio.test.ts`, “hace rollback ante fallo al insertar líneas” y “hace rollback si falla el segundo pedido de un carrito con varias cooperativas”. Los dobles no guardan filas parciales. |
+| CB19 | Un resultado de `COMMIT` perdido no demuestra que la transacción se haya revertido. | PostgreSQL confirma o podría confirmar, pero se pierde la respuesta de `COMMIT`. | El servicio informa `ERROR_INTERNO` (500) y descarta la conexión; el estado durable puede ser incierto. No se puede afirmar que el stock quedó intacto. Un reintento podría duplicar el pedido porque no hay idempotencia persistente. | Es una limitación explícita de la política actual, no una garantía de rollback ante pérdida de comunicación. | Prueba de integración con fallo de comunicación controlado, si el entorno lo permite. **Parcial**: `pedidos.servicio.test.ts`, “destruye el cliente si COMMIT falla aunque ROLLBACK responda” y “no considera confirmado un COMMIT cuyo resultado indica ROLLBACK”; no simulan una confirmación real cuya respuesta se perdió. |
+
+### 3. Cobertura existente
+
+- **Validación de entrada:** `pedidos.validacion.test.ts` cubre lista vacía, campos adicionales, valores enteros inválidos, duplicados y límites de 100 productos y `INTEGER`. Esto respalda el contrato de validación, no el estado de PostgreSQL tras confirmar.
+- **Reglas del servicio:** `pedidos.servicio.test.ts` comprueba algunos resultados de stock, productos inexistentes/inactivos, la igualdad entre stock y cantidad, errores y secuencias de rollback.
+- **SQL del repositorio:** `pedidos.repositorio.test.ts` inspecciona el SQL de bloqueo, el predicado `stock >= cantidad` y los casos de `rowCount`.
+- **Importes:** `importes.test.ts` prueba conversión y cálculo exactos, incluidos precio cero y cantidad máxima. No confirma pedidos ni altera stock.
+- **HTTP:** `pedidos.http.test.ts` prueba validaciones de middleware y el mapeo de errores. El servicio es un doble; por tanto, un HTTP 409 de esa suite no demuestra una compra rechazada por stock real.
+- **Migraciones:** `001_catalogo.sql` impone stock no negativo; `002_pedidos.sql` impone cantidad positiva y precios válidos. La documentación indica que las migraciones no se validaron contra PostgreSQL real.
+
+Los dobles pueden verificar llamadas, parámetros, códigos de error y que el servicio solicite `ROLLBACK`. No representan bloqueos PostgreSQL, visibilidad concurrente de filas, restricciones ejecutadas por el motor ni restauración durable de cambios. Por ello, un test que espera “rollback” no demuestra por sí solo que el stock o las filas hayan vuelto a su estado inicial.
+
+### 4. Casos prioritarios para pruebas unitarias
+
+Para una primera tanda enfocada en la regla de stock, priorizaría:
+
+1. **CB01:** stock cero; comprobar el error y que no se invoquen inserciones ni descuentos.
+2. **CB02:** cantidad exactamente igual al stock; comprobar un pedido/detalle y un único descuento por la cantidad exacta.
+3. **CB03:** cantidad una unidad superior; comprobar rechazo sin escrituras.
+4. **CB04:** dos líneas, con la segunda insuficiente; comprobar que no se inicia ninguna inserción ni descuento.
+
+Para probar los efectos sin PostgreSQL, conviene que el doble de repositorio conserve estado observable y permita afirmar que pedidos, detalles y stock permanecen intactos ante el rechazo. Esto fortalece la prueba unitaria, aunque no sustituye la integración.
+
+### 5. Casos que requieren PostgreSQL real
+
+Prioridad para integración PostgreSQL:
+
+- **CB16 y CB17:** carreras concurrentes y comportamiento de `FOR UPDATE`.
+- **CB18:** rollback efectivo de inserciones y descuentos ya ejecutados.
+- **CB14:** persistencia/descuento con cantidades y stock en el extremo de `INTEGER`.
+- **CB08:** verificar el SQL defensivo y la interacción real con los bloqueos; el escenario de cero filas tras un bloqueo coherente debe tratarse como defensa, no como una carrera normal esperada.
+- **CB19:** solo si se dispone de una forma controlada de simular la pérdida de comunicación alrededor de `COMMIT`; el resultado puede ser indeterminado por diseño.
+
+La base también debería validar que el `CHECK` impide stock negativo y que una cantidad cero no puede persistirse en `detalle_pedido`. Esas son garantías del esquema, no del doble de servicio.
+
+### 6. Supuestos y dudas
+
+- La identidad proviene de un contexto confiable y PostgreSQL confirma que el comprador existe y conserva ese rol.
+- La transacción usa el mismo cliente desde `BEGIN` hasta `COMMIT` o `ROLLBACK`; se asume el aislamiento habitual `READ COMMITTED` al describir CB16 y CB17.
+- Todos los productos del carrito se validan antes de insertar pedidos; el diseño pretende que el carrito completo sea atómico.
+- El alcance actual no define cancelaciones ni reposición automática del stock, descuentos comerciales, reservas ni alertas de stock bajo.
+- El diseño documenta que no hay idempotencia persistente; los reintentos tras un `COMMIT` incierto quedan fuera de una garantía actual.
+- Sería útil acordar si CB19 se acepta como riesgo documentado o si se desea abordar idempotencia en una actividad posterior.
+
+No se modificaron archivos, no se ejecutaron pruebas y no se accedió a PostgreSQL ni a credenciales.

@@ -142,10 +142,111 @@ describe("servicio transaccional de pedidos", () => {
     });
     await expect(entorno.servicio.confirmarCarrito(identidadComprador, {
       productos: [{ productoId: 1, cantidad: 3 }],
-    })).resolves.toMatchObject({ pedidos: [{ cooperativaId: 4 }] });
+    })).resolves.toEqual({ pedidos: [{
+      id: 100,
+      compradorId: 3,
+      cooperativaId: 4,
+      estado: "recibido",
+      confirmadoEn: "2026-12-09T12:00:00.000Z",
+      preparadoEn: null,
+      entregadoEn: null,
+      moneda: "ARS",
+      lineas: [{ productoId: 1, cantidad: 3, precioUnitario: "12.50", subtotal: "37.50" }],
+      total: "37.50",
+    }] });
+    expect(entorno.insertarPedido).toHaveBeenCalledOnce();
+    expect(entorno.insertarLineas).toHaveBeenCalledWith(entorno.cliente, 100, 4, [
+      { productoId: 1, cantidad: 3, precioUnitario: "12.50" },
+    ]);
     expect(entorno.descontarStock).toHaveBeenCalledWith(entorno.cliente, 1, 4, 3);
+    expect(entorno.descontarStock).toHaveBeenCalledOnce();
     expect(entorno.operaciones).toEqual(["BEGIN", "COMMIT"]);
     expect(entorno.release).toHaveBeenCalledWith(false);
+  });
+
+  it("CB01: rechaza stock cero y no intenta escrituras", async () => {
+    const entorno = crearEntorno({
+      bloques: [{ id: 1, cooperativaId: 4, precio: "12.50", stock: 0, activo: true }],
+    });
+    await expect(entorno.servicio.confirmarCarrito(identidadComprador, carritoValido))
+      .rejects.toMatchObject({ codigo: "STOCK_INSUFICIENTE", productoId: 1 });
+    expect(entorno.insertarPedido).not.toHaveBeenCalled();
+    expect(entorno.insertarLineas).not.toHaveBeenCalled();
+    expect(entorno.descontarStock).not.toHaveBeenCalled();
+    expect(entorno.operaciones).toEqual(["BEGIN", "ROLLBACK"]);
+    expect(entorno.operaciones).not.toContain("COMMIT");
+  });
+
+  it("CB03: rechaza una unidad por encima del stock sin escribir", async () => {
+    const entorno = crearEntorno({
+      bloques: [{ id: 1, cooperativaId: 4, precio: "12.50", stock: 3, activo: true }],
+    });
+    await expect(entorno.servicio.confirmarCarrito(identidadComprador, {
+      productos: [{ productoId: 1, cantidad: 4 }],
+    })).rejects.toMatchObject({ codigo: "STOCK_INSUFICIENTE", productoId: 1 });
+    expect(entorno.insertarPedido).not.toHaveBeenCalled();
+    expect(entorno.insertarLineas).not.toHaveBeenCalled();
+    expect(entorno.descontarStock).not.toHaveBeenCalled();
+    expect(entorno.operaciones).toEqual(["BEGIN", "ROLLBACK"]);
+    expect(entorno.operaciones).not.toContain("COMMIT");
+  });
+
+  it("CB04: rechaza una segunda línea insuficiente antes de escribir la primera", async () => {
+    const entorno = crearEntorno({
+      bloques: [
+        { id: 1, cooperativaId: 4, precio: "1.00", stock: 5, activo: true },
+        { id: 2, cooperativaId: 4, precio: "2.00", stock: 0, activo: true },
+      ],
+    });
+    await expect(entorno.servicio.confirmarCarrito(identidadComprador, {
+      productos: [{ productoId: 1, cantidad: 1 }, { productoId: 2, cantidad: 1 }],
+    })).rejects.toMatchObject({ codigo: "STOCK_INSUFICIENTE", productoId: 2 });
+    expect(entorno.insertarPedido).not.toHaveBeenCalled();
+    expect(entorno.insertarLineas).not.toHaveBeenCalled();
+    expect(entorno.descontarStock).not.toHaveBeenCalled();
+    expect(entorno.operaciones).toEqual(["BEGIN", "ROLLBACK"]);
+  });
+
+  it("CB05: stock insuficiente en otra cooperativa impide todas las escrituras", async () => {
+    const entorno = crearEntorno({
+      bloques: [
+        { id: 1, cooperativaId: 4, precio: "1.00", stock: 5, activo: true },
+        { id: 2, cooperativaId: 8, precio: "2.00", stock: 0, activo: true },
+      ],
+      cooperativas: [4, 8],
+    });
+    await expect(entorno.servicio.confirmarCarrito(identidadComprador, {
+      productos: [{ productoId: 1, cantidad: 1 }, { productoId: 2, cantidad: 1 }],
+    })).rejects.toMatchObject({ codigo: "STOCK_INSUFICIENTE", productoId: 2 });
+    expect(entorno.insertarPedido).not.toHaveBeenCalled();
+    expect(entorno.insertarLineas).not.toHaveBeenCalled();
+    expect(entorno.descontarStock).not.toHaveBeenCalled();
+    expect(entorno.operaciones).toEqual(["BEGIN", "ROLLBACK"]);
+  });
+
+  it("CB06: identifica el ID faltante en una respuesta parcial sin escribir", async () => {
+    const entorno = crearEntorno({
+      bloques: [{ id: 1, cooperativaId: 4, precio: "1.00", stock: 5, activo: true }],
+    });
+    await expect(entorno.servicio.confirmarCarrito(identidadComprador, {
+      productos: [{ productoId: 1, cantidad: 1 }, { productoId: 2, cantidad: 1 }],
+    })).rejects.toMatchObject({ codigo: "PRODUCTO_NO_ENCONTRADO", productoId: 2 });
+    expect(entorno.insertarPedido).not.toHaveBeenCalled();
+    expect(entorno.insertarLineas).not.toHaveBeenCalled();
+    expect(entorno.descontarStock).not.toHaveBeenCalled();
+    expect(entorno.operaciones).toEqual(["BEGIN", "ROLLBACK"]);
+  });
+
+  it("CB07: rechaza producto inactivo con stock sin intentar escrituras", async () => {
+    const entorno = crearEntorno({
+      bloques: [{ id: 1, cooperativaId: 4, precio: "12.50", stock: 5, activo: false }],
+    });
+    await expect(entorno.servicio.confirmarCarrito(identidadComprador, carritoValido))
+      .rejects.toMatchObject({ codigo: "PRODUCTO_NO_DISPONIBLE", productoId: 1 });
+    expect(entorno.insertarPedido).not.toHaveBeenCalled();
+    expect(entorno.insertarLineas).not.toHaveBeenCalled();
+    expect(entorno.descontarStock).not.toHaveBeenCalled();
+    expect(entorno.operaciones).toEqual(["BEGIN", "ROLLBACK"]);
   });
 
   it("confirma varias cooperativas en orden estable", async () => {
@@ -160,6 +261,82 @@ describe("servicio transaccional de pedidos", () => {
       productos: [{ productoId: 2, cantidad: 1 }, { productoId: 1, cantidad: 3 }],
     });
     expect(respuesta.pedidos.map((pedido) => pedido.cooperativaId)).toEqual([4, 8]);
+    expect(respuesta.pedidos).toMatchObject([
+      {
+        id: 100,
+        cooperativaId: 4,
+        lineas: [{ productoId: 1, cantidad: 3, precioUnitario: "2.00", subtotal: "6.00" }],
+        total: "6.00",
+      },
+      {
+        id: 101,
+        cooperativaId: 8,
+        lineas: [{ productoId: 2, cantidad: 1, precioUnitario: "1.00", subtotal: "1.00" }],
+        total: "1.00",
+      },
+    ]);
+    expect(entorno.insertarPedido).toHaveBeenCalledTimes(2);
+    expect(entorno.insertarLineas).toHaveBeenNthCalledWith(1,
+      entorno.cliente, 100, 4, [{ productoId: 1, cantidad: 3, precioUnitario: "2.00" }]);
+    expect(entorno.insertarLineas).toHaveBeenNthCalledWith(2,
+      entorno.cliente, 101, 8, [{ productoId: 2, cantidad: 1, precioUnitario: "1.00" }]);
+    expect(entorno.descontarStock).toHaveBeenNthCalledWith(1,
+      entorno.cliente, 1, 4, 3);
+    expect(entorno.descontarStock).toHaveBeenNthCalledWith(2,
+      entorno.cliente, 2, 8, 1);
+    expect(entorno.descontarStock).toHaveBeenCalledTimes(2);
+    expect(entorno.connect).toHaveBeenCalledOnce();
+    expect(entorno.operaciones).toEqual(["BEGIN", "COMMIT"]);
+    expect(entorno.release).toHaveBeenCalledWith(false);
+  });
+
+  it("CB11: confirma precio cero con subtotal cero y descuenta stock", async () => {
+    const entorno = crearEntorno({
+      bloques: [{ id: 1, cooperativaId: 4, precio: "0.00", stock: 2, activo: true }],
+    });
+    await expect(entorno.servicio.confirmarCarrito(identidadComprador, carritoValido))
+      .resolves.toMatchObject({
+        pedidos: [{ total: "0.00", lineas: [{ subtotal: "0.00", precioUnitario: "0.00" }] }],
+      });
+    expect(entorno.insertarLineas).toHaveBeenCalledWith(entorno.cliente, 100, 4, [
+      { productoId: 1, cantidad: 1, precioUnitario: "0.00" },
+    ]);
+    expect(entorno.descontarStock).toHaveBeenCalledWith(entorno.cliente, 1, 4, 1);
+    expect(entorno.descontarStock).toHaveBeenCalledOnce();
+    expect(entorno.operaciones).toEqual(["BEGIN", "COMMIT"]);
+  });
+
+  it("CB12: rechaza producto duplicado antes de adquirir conexión", async () => {
+    const entorno = crearEntorno();
+    await expect(entorno.servicio.confirmarCarrito(identidadComprador, {
+      productos: [{ productoId: 1, cantidad: 1 }, { productoId: 1, cantidad: 2 }],
+    })).rejects.toMatchObject({ codigo: "PRODUCTO_DUPLICADO", productoId: 1 });
+    expect(entorno.connect).not.toHaveBeenCalled();
+    expect(entorno.insertarPedido).not.toHaveBeenCalled();
+    expect(entorno.insertarLineas).not.toHaveBeenCalled();
+    expect(entorno.descontarStock).not.toHaveBeenCalled();
+  });
+
+  it("CB20: consume solo una unidad cuando queda stock parcial", async () => {
+    const entorno = crearEntorno({
+      bloques: [{ id: 1, cooperativaId: 4, precio: "12.50", stock: 2, activo: true }],
+    });
+    await expect(entorno.servicio.confirmarCarrito(identidadComprador, carritoValido))
+      .resolves.toMatchObject({ pedidos: [{ lineas: [{ productoId: 1, cantidad: 1 }] }] });
+    expect(entorno.descontarStock).toHaveBeenCalledWith(entorno.cliente, 1, 4, 1);
+    expect(entorno.descontarStock).toHaveBeenCalledOnce();
+    expect(entorno.operaciones).toEqual(["BEGIN", "COMMIT"]);
+  });
+
+  it.each([-1, 1.5])("CB21: rechaza cantidad inválida %s antes de conectar", async (cantidad) => {
+    const entorno = crearEntorno();
+    await expect(entorno.servicio.confirmarCarrito(identidadComprador, {
+      productos: [{ productoId: 1, cantidad }],
+    })).rejects.toMatchObject({ codigo: "SOLICITUD_INVALIDA" });
+    expect(entorno.connect).not.toHaveBeenCalled();
+    expect(entorno.insertarPedido).not.toHaveBeenCalled();
+    expect(entorno.insertarLineas).not.toHaveBeenCalled();
+    expect(entorno.descontarStock).not.toHaveBeenCalled();
   });
 
   it("rechaza productos inexistentes, inactivos y con stock insuficiente", async () => {
