@@ -12,16 +12,22 @@ Desarrollar una plataforma que facilite la comercialización
 de productos regionales, la gestión de inventarios y la
 administración de pedidos mediante herramientas digitales.
 
-## Stack tecnológico previsto
+## Stack tecnológico
 
 - Frontend: React, TypeScript y Vite.
-- Estado global: Redux Toolkit.
-- Estilos: CSS puro.
+- Gestión de estado: Redux Toolkit.
+- Estilos: CSS Modules.
 - Backend: Node.js, Express y TypeScript.
-- Base de datos: SQL.
+- Base de datos: PostgreSQL.
 - Testing: Vitest.
 - Control de versiones: Git y GitHub.
 - CI/CD: GitHub Actions.
+
+Incorporar las tecnologías progresivamente según los
+requerimientos de cada módulo del curso.
+
+No incorporar dependencias, frameworks o herramientas
+adicionales sin justificación y aprobación humana.
 
 ## Estructura del repositorio
 

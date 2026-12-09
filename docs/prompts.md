@@ -51,3 +51,37 @@ En futuras tareas se podrán incorporar:
 ### Referencia
 
 [Comparativa completa del Módulo 1](comparativa-m1.md)
+
+---
+
+## Agent Skills — Biblioteca v1
+
+Módulo 2 — Prompt Engineering para Desarrollo.
+
+Se desarrollaron tres skills reutilizables para orientar
+a los asistentes de inteligencia artificial durante
+el desarrollo de Feria Andina.
+
+| Skill | Objetivo | Archivo |
+|---|---|---|
+| nuevo-endpoint | Implementar endpoints REST | [SKILL.md](../.agents/skills/nuevo-endpoint/SKILL.md) |
+| debug-error | Diagnosticar y corregir errores | [SKILL.md](../.agents/skills/debug-error/SKILL.md) |
+| refactor-seguro | Mejorar código sin alterar su comportamiento | [SKILL.md](../.agents/skills/refactor-seguro/SKILL.md) |
+
+Cada skill contiene:
+
+- Encabezado YAML.
+- Rol.
+- Objetivo.
+- Contexto.
+- Restricciones.
+- Formato de salida.
+- Referencias a archivos del proyecto.
+
+La skill debug-error incorpora un ejemplo few-shot
+basado en el problema real de precisión monetaria
+detectado durante el Módulo 1.
+
+Las skills establecen procedimientos reutilizables,
+manteniendo la supervisión humana y la verificación
+de los resultados generados por los asistentes.

@@ -12,15 +12,18 @@ Accelerator & Professional Skills de Alkemy.
 
 - Frontend: React, TypeScript y Vite.
 - Gestión de estado: Redux Toolkit.
-- Estilos: CSS puro, sin Tailwind ni frameworks de estilos.
+- Estilos: CSS Modules.
 - Backend: Node.js, Express y TypeScript.
-- Base de datos: SQL, motor pendiente de confirmación.
+- Base de datos: PostgreSQL.
 - Testing: Vitest.
 - Control de versiones: Git y GitHub.
 - CI/CD: GitHub Actions.
 
 Incorporar las tecnologías progresivamente según los
-requerimientos de cada etapa.
+requerimientos de cada módulo del curso.
+
+No incorporar dependencias, frameworks o herramientas
+adicionales sin justificación y aprobación humana.
 
 ## Estructura del repositorio
 
