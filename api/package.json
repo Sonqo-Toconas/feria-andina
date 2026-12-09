@@ -1,12 +1,14 @@
 {
   "name": "feria-andina-api",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "",
   "directories": {
     "test": "tests"
   },
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "lint": "eslint .",
     "start": "node --env-file=.env dist/server.js",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -22,11 +24,17 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@babel/core": "^8.1.5",
+    "@babel/eslint-parser": "^8.1.5",
+    "@babel/plugin-syntax-typescript": "^8.1.5",
+    "@eslint/js": "^10.0.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "5.1.2",
+    "eslint": "^10.16.0",
+    "globals": "^16.5.0",
     "supertest": "^7.3.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

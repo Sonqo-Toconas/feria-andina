@@ -247,7 +247,10 @@ async function ejecutarTransaccionPrueba<T>(
   const cliente = await pool.connect();
   let liberarCliente = true;
   let transaccionIniciada = false;
+  let errorPrincipal: unknown;
   let hayErrorPrincipal = false;
+  let errorRollbackSecundario: unknown;
+  let resultado: T | undefined;
 
   try {
     try {
@@ -260,10 +263,10 @@ async function ejecutarTransaccionPrueba<T>(
       liberarCliente = false;
       throw error;
     }
-    return await operacion(cliente);
+    resultado = await operacion(cliente);
   } catch (error) {
+    errorPrincipal = error;
     hayErrorPrincipal = true;
-    throw error;
   } finally {
     try {
       if (transaccionIniciada) {
@@ -271,21 +274,27 @@ async function ejecutarTransaccionPrueba<T>(
           const rollback = await cliente.query("ROLLBACK");
           if (rollback.command !== "ROLLBACK") {
             liberarCliente = false;
-            throw new Error("La transacción de prueba no finalizó con ROLLBACK.");
+            errorRollbackSecundario = new Error("La transacción de prueba no finalizó con ROLLBACK.");
           }
         } catch (errorRollback) {
           liberarCliente = false;
-          if (hayErrorPrincipal) {
-            console.error("Falló el ROLLBACK secundario de una transacción de prueba.", errorRollback);
-          } else {
-            throw errorRollback;
-          }
+          errorRollbackSecundario = errorRollback;
         }
       }
     } finally {
       cliente.release(!liberarCliente);
     }
   }
+  if (hayErrorPrincipal) {
+    if (errorRollbackSecundario !== undefined) {
+      console.error("Falló el ROLLBACK secundario de una transacción de prueba.", errorRollbackSecundario);
+    }
+    throw errorPrincipal;
+  }
+  if (errorRollbackSecundario !== undefined) {
+    throw errorRollbackSecundario;
+  }
+  return resultado as T;
 }
 
 async function exigirRestriccion(
@@ -456,7 +465,7 @@ async function limpiarFixtures(): Promise<void> {
         transaccionActiva = false;
         if (rollback.command !== "ROLLBACK") {
           destruirCliente = true;
-          throw new Error("La limpieza no revirtió la transacción fallida.");
+          throw new Error("La limpieza no revirtió la transacción fallida.", { cause: error });
         }
       } catch (errorRollback) {
         destruirCliente = true;
@@ -512,6 +521,7 @@ beforeAll(async () => {
       throw new AggregateError(
         [error, errorCierre],
         "Fallaron la preparación de integración y el cierre del pool.",
+        { cause: errorCierre },
       );
     }
     pool = undefined;
@@ -541,6 +551,7 @@ afterAll(async () => {
       throw new AggregateError(
         [errorPrincipal, errorCierre],
         "Fallaron la limpieza y el cierre del pool de integración.",
+        { cause: errorCierre },
       );
     }
     throw errorCierre;
@@ -1051,11 +1062,15 @@ describe("POST /api/pedidos con PostgreSQL real", () => {
         erroresFinalizacion.push(error);
       }
       observadora?.release();
-      if (erroresFinalizacion.length > 0) {
-        const errorFinalizacion = new AggregateError(erroresFinalizacion, "Falló el drenaje de I14.");
-        if (falloPrincipal) console.error("Error secundario al finalizar I14.", errorFinalizacion);
-        else throw errorFinalizacion;
+      if (erroresFinalizacion.length > 0 && falloPrincipal) {
+        console.error(
+          "Error secundario al finalizar I14.",
+          new AggregateError(erroresFinalizacion, "Falló el drenaje de I14."),
+        );
       }
+    }
+    if (!falloPrincipal && erroresFinalizacion.length > 0) {
+      throw new AggregateError(erroresFinalizacion, "Falló el drenaje de I14.");
     }
   });
 
@@ -1151,7 +1166,7 @@ describe("POST /api/pedidos con PostgreSQL real", () => {
           const rollback = await bloqueadora!.query("ROLLBACK");
           if (rollback.command !== "ROLLBACK") {
             destruirBloqueadora = true;
-            throw new Error("I15 no revirtió la transacción bloqueadora.");
+            erroresFinalizacion.push(new Error("I15 no revirtió la transacción bloqueadora."));
           }
         } catch (error) {
           destruirBloqueadora = true;
@@ -1172,11 +1187,15 @@ describe("POST /api/pedidos con PostgreSQL real", () => {
       }
       if (bloqueadora) bloqueadora.release(destruirBloqueadora);
       observadora?.release();
-      if (erroresFinalizacion.length > 0) {
-        const errorFinalizacion = new AggregateError(erroresFinalizacion, "Falló el drenaje de I15.");
-        if (falloPrincipal) console.error("Error secundario al finalizar I15.", errorFinalizacion);
-        else throw errorFinalizacion;
+      if (erroresFinalizacion.length > 0 && falloPrincipal) {
+        console.error(
+          "Error secundario al finalizar I15.",
+          new AggregateError(erroresFinalizacion, "Falló el drenaje de I15."),
+        );
       }
+    }
+    if (!falloPrincipal && erroresFinalizacion.length > 0) {
+      throw new AggregateError(erroresFinalizacion, "Falló el drenaje de I15.");
     }
   });
 
@@ -1287,11 +1306,15 @@ describe("POST /api/pedidos con PostgreSQL real", () => {
         erroresFinalizacion.push(error);
       }
       observadora?.release();
-      if (erroresFinalizacion.length > 0) {
-        const errorFinalizacion = new AggregateError(erroresFinalizacion, "Falló el drenaje de I16.");
-        if (falloPrincipal) console.error("Error secundario al finalizar I16.", errorFinalizacion);
-        else throw errorFinalizacion;
+      if (erroresFinalizacion.length > 0 && falloPrincipal) {
+        console.error(
+          "Error secundario al finalizar I16.",
+          new AggregateError(erroresFinalizacion, "Falló el drenaje de I16."),
+        );
       }
+    }
+    if (!falloPrincipal && erroresFinalizacion.length > 0) {
+      throw new AggregateError(erroresFinalizacion, "Falló el drenaje de I16.");
     }
   });
 

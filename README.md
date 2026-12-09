@@ -22,7 +22,7 @@ administración de pedidos mediante herramientas digitales.
 - Testing: Vitest, Supertest, React Testing Library y jsdom.
 - Acceso a PostgreSQL: node-postgres (`pg`).
 - Control de versiones: Git y GitHub.
-- CI/CD previsto para módulos posteriores: GitHub Actions (no implementado).
+- CI con GitHub Actions para validar pull requests a `main`; no hay despliegue automático.
 
 Incorporar las tecnologías progresivamente según los
 requerimientos de cada módulo del curso.
@@ -43,14 +43,13 @@ adicionales sin justificación y aprobación humana.
 
 Requisitos:
 
-- Versiones verificadas: Node.js `v26.2.0` y npm `12.2.3`.
-- Mínimos técnicos de la herramienta: Node.js `20.19+` en la rama 20, `22.12+` en la rama 22 o `24+`; npm `9+` (lockfile v3).
-- PostgreSQL: la integración M3 se ejecutó contra un servidor real, pero la evidencia no registra su versión exacta. Mínimo técnico del esquema: PostgreSQL 14 por los valores `Infinity` de `NUMERIC`.
+- Node.js `22.18+` o `24.11+` (requerido por ESLint y el parser Babel instalados; también compatible con Vite 8 y `--env-file`). Versiones verificadas localmente: Node.js `v26.2.0` y npm `12.2.3`.
+- npm `9+` para el lockfile v3.
+- PostgreSQL 14 o superior para el backend y las pruebas de integración. El esquema utiliza valores especiales `Infinity` de `NUMERIC`.
 - Git.
-- PostgreSQL para ejecutar el backend y las pruebas de integración.
-- Visual Studio Code o un entorno compatible recomendado para el proyecto.
+- PostgreSQL instalado y en ejecución para el backend y las pruebas de integración. El cliente `psql` se utiliza para preparar las bases y aplicar los SQL.
 
-Instalar las dependencias registradas en cada aplicación:
+Instalar las dependencias registradas en ambos paquetes, desde la raíz del repositorio:
 
 ```bash
 cd web
@@ -60,14 +59,28 @@ cd ../api
 npm ci
 ```
 
-### Configuración de PostgreSQL
+### Crear usuarios y bases PostgreSQL
 
-Mantener bases y usuarios separados por entorno:
+Conectarse con una cuenta administradora local de PostgreSQL. Reemplazar `postgres` si la instalación utiliza otro nombre de administrador. Ejecutar estas sentencias solamente en una instancia donde todavía no existan estos roles y bases:
 
-- Desarrollo: base `feria_andina`, usuario `feria_app`.
-- Pruebas: base `feria_andina_test`, usuario `feria_test`.
+```bash
+psql -h 127.0.0.1 -p 5432 -U postgres -d postgres
+```
 
-El backend usa `api/.env` y las pruebas de integración usan `api/.env.test`; ambos archivos son locales y están excluidos del control de versiones. La integración exige `NODE_ENV=test`, `DB_HOST=127.0.0.1` y `DB_PORT=5432`. Ejemplos con un marcador, no una contraseña real:
+En la consola `psql`:
+
+```sql
+CREATE ROLE feria_app LOGIN;
+CREATE ROLE feria_test LOGIN;
+CREATE DATABASE feria_andina OWNER feria_app;
+CREATE DATABASE feria_andina_test OWNER feria_test;
+```
+
+Definir contraseñas localmente con los comandos interactivos `\password feria_app` y `\password feria_test` en `psql`; no guardar ni compartir esas contraseñas. No eliminar ni recrear bases existentes. Usar cuentas distintas para desarrollo y pruebas.
+
+### Configurar entornos
+
+Crear `api/.env` a partir de `api/.env.example` y completar localmente `DB_PASSWORD`. Para integración, crear `api/.env.test` con los valores siguientes y la contraseña local de `feria_test`. No versionar ninguno de esos archivos (`.env.test` está excluido por `.gitignore`). La configuración de test valida también el nombre de base y usuario.
 
 ```dotenv
 NODE_ENV=development
@@ -77,8 +90,10 @@ DB_HOST=127.0.0.1
 DB_PORT=5432
 DB_NAME=feria_andina
 DB_USER=feria_app
-DB_PASSWORD=REEMPLAZAR_LOCALMENTE
+DB_PASSWORD=
 ```
+
+Crear `api/.env.test` con estos valores y completar localmente `DB_PASSWORD`:
 
 ```dotenv
 NODE_ENV=test
@@ -88,19 +103,25 @@ DB_HOST=127.0.0.1
 DB_PORT=5432
 DB_NAME=feria_andina_test
 DB_USER=feria_test
-DB_PASSWORD=REEMPLAZAR_LOCALMENTE
+DB_PASSWORD=
 ```
 
-Aplicar manualmente la migración y el seed en ambas bases recién inicializadas. No son idempotentes: no volver a ejecutarlos sobre una base que ya los recibió.
+### Migraciones y datos de demostración
+
+Los SQL se ejecutan manualmente y no son idempotentes: aplicarlos solo una vez y únicamente sobre las bases recién creadas. La migración 002 requiere el esquema creado por 001. No ejecutar estos comandos sobre una base existente que ya tenga el esquema o los datos:
 
 ```bash
 psql -X -h 127.0.0.1 -p 5432 -U feria_app -W -d feria_andina -v ON_ERROR_STOP=1 -f api/db/migrations/001_catalogo.sql
 psql -X -h 127.0.0.1 -p 5432 -U feria_app -W -d feria_andina -v ON_ERROR_STOP=1 -f api/db/seeds/001_catalogo_demo.sql
+psql -X -h 127.0.0.1 -p 5432 -U feria_app -W -d feria_andina -v ON_ERROR_STOP=1 -f api/db/migrations/002_pedidos.sql
 psql -X -h 127.0.0.1 -p 5432 -U feria_test -W -d feria_andina_test -v ON_ERROR_STOP=1 -f api/db/migrations/001_catalogo.sql
 psql -X -h 127.0.0.1 -p 5432 -U feria_test -W -d feria_andina_test -v ON_ERROR_STOP=1 -f api/db/seeds/001_catalogo_demo.sql
+psql -X -h 127.0.0.1 -p 5432 -U feria_test -W -d feria_andina_test -v ON_ERROR_STOP=1 -f api/db/migrations/002_pedidos.sql
 ```
 
-Los detalles de configuración segura están en [Base de datos](docs/base-datos.md) y [Backend](docs/backend.md).
+En Windows, si `psql` no está en `PATH`, se puede invocar desde `C:\Program Files\PostgreSQL\<versión>\bin\psql.exe`. La migración `002_pedidos.sql` crea las tablas de pedidos; no crea usuarios de demostración ni debe repetirse sobre un esquema ya preparado.
+
+Más detalles: [Base de datos](docs/base-datos.md), [Base de datos de pedidos](docs/base-datos-pedidos.md) y [Backend](docs/backend.md).
 
 ## Comandos disponibles
 
@@ -108,9 +129,11 @@ Frontend, desde `web/`:
 
 ```bash
 npm run dev
+npm run lint
 npm run typecheck
 npm run build
 npm test
+npm run check
 npm run test:watch
 npm run preview
 ```
@@ -118,15 +141,19 @@ npm run preview
 Backend, desde `api/`:
 
 ```bash
+npm run lint
 npm run typecheck
 npm run build
 npm start
 npm test
+npm run check
 npm run test:watch
 npm run test:integration
 ```
 
-El frontend de desarrollo escucha en `http://127.0.0.1:5173` y reenvía `/api` al backend en `http://127.0.0.1:3001`. El health check está disponible en `GET /api/health`.
+Ejecutar `npm run build` en `api/` antes de `npm start`; el servidor inicia desde `dist/` y necesita un `api/.env` válido y PostgreSQL preparado. Las pruebas ordinarias no requieren PostgreSQL. `npm run test:integration` requiere que el desarrollador configure manualmente `api/.env.test` con credenciales locales, apuntando exclusivamente a la base de pruebas `feria_andina_test`, ya preparada. No leas ni copies credenciales de otros archivos `.env`; no ejecutes migraciones o seeds sobre una base existente. La suite crea y elimina sus propias fixtures; no la ejecutes sobre una base con datos de uso.
+
+Para desarrollar, iniciar el backend con `npm start` en una terminal y el frontend con `npm run dev` desde `web/` en otra. Vite escucha en `http://127.0.0.1:5173` y reenvía `/api` a `http://127.0.0.1:3001`. El health check está disponible en `GET /api/health`.
 
 ## Desarrollo por módulos
 
@@ -145,6 +172,11 @@ El frontend de desarrollo escucha en `http://127.0.0.1:5173` y reenvía `/api` a
 - [Biblioteca de prompts](docs/prompts.md)
 - [Bitácora de desarrollo](docs/bitacora.md)
 - [Bitácora del Módulo 4](docs/bitacora-m4.md)
+- [Bitácora M5](docs/bitacora-m5.md)
+- [Prompt para describir un PR](.github/prompts/describir-pr.prompt.md)
+- [Pipeline de CI](.github/workflows/ci.yml)
+- [Especificación OpenAPI](docs/openapi.yaml)
+- [Changelog](CHANGELOG.md)
 
 ### Instrucciones para asistentes de IA
 
@@ -199,7 +231,7 @@ al proyecto.
 
 ## Estado del proyecto
 
-Módulos 1, 2 y 3 completados. M4 — calidad, refactorizaciones, revisión y corrección de seguridad documentadas y verificadas; ver [Bitácora M4](docs/bitacora-m4.md). Esto no significa que el proyecto esté listo para producción.
+Módulos 1, 2 y 3 completados. M4 — pedidos, calidad, refactorizaciones, revisión y corrección de seguridad documentadas y verificadas; ver [Bitácora M4](docs/bitacora-m4.md). M5 incorpora lint, scripts de comprobación, CI en pull requests y un prompt de apoyo para PR; los resultados de GitHub Actions quedan pendientes de la apertura del PR. Esto no significa que el proyecto esté listo para producción.
 
 ### Implementado
 
@@ -207,8 +239,9 @@ Módulos 1, 2 y 3 completados. M4 — calidad, refactorizaciones, revisión y co
 - Función de cálculo del total del carrito.
 - Instrucciones para asistentes de IA y tres Agent Skills reutilizables.
 - Esquema PostgreSQL y datos de demostración del catálogo.
+- Migración PostgreSQL de pedidos y confirmación transaccional mediante `POST /api/pedidos`.
 - API REST `GET /api/productos` mediante Express por capas.
-- Confirmación transaccional de pedidos mediante `POST /api/pedidos`, actualmente protegida por un resolvedor de identidad que falla cerrado.
+- El resolvedor de identidad de pedidos falla cerrado; la autenticación real y la interfaz de confirmación siguen pendientes.
 - Catálogo React con Redux Toolkit, estados asíncronos y paginación.
 - Tarjetas de productos con disponibilidad, stock y formato monetario ARS.
 - Prueba deliberada y reversible de un error funcional.
@@ -236,6 +269,11 @@ M3:
 - TypeScript correcto y build del frontend/backend correcto según las evidencias registradas.
 - Visualización puntual en navegador con 20 productos, precios ARS y productos agotados.
 
+M4:
+
+- 142 pruebas ordinarias de backend, 32 de integración PostgreSQL y 100 de frontend aprobadas en la verificación final documentada.
+- Typecheck y build de backend y frontend correctos; ver [evidencia final M4](docs/evidencias/m4/verificacion-final.txt).
+
 Estas cifras corresponden a verificaciones históricas documentadas, no a una nueva ejecución realizada al actualizar el README.
 
 ### Limitaciones actuales
@@ -244,7 +282,7 @@ Estas cifras corresponden a verificaciones históricas documentadas, no a una nu
 - La autenticación real sigue pendiente; `POST /api/pedidos` está implementado, pero falla cerrado sin identidad confiable. La interfaz de confirmación y los endpoints de consulta/gestión de pedidos siguen pendientes.
 - La integración requiere PostgreSQL local y configuración `.env.test` válida fuera del control de versiones.
 - Pendiente una batería manual completa de navegación, dispositivos móviles y recuperación de conexión.
-- Pendientes la caché del catálogo en frontend y la automatización completa de CI/CD.
+- Pendientes la caché del catálogo en frontend y cualquier despliegue automatizado.
 - Pendientes adicionales de M4: registro persistente y alertas de seguridad, además de la prueba síncrona de fallo de `console.warn`.
 
 ### Verificación M4

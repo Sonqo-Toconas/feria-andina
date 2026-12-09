@@ -20,8 +20,13 @@ export default function Catalogo({ cooperativas }: CatalogoProps) {
   const [pagina, setPagina] = useState(1);
   const [intento, setIntento] = useState(0);
 
-  const cooperativaSeleccionada = cooperativas.find(
+  const cooperativaIdVigente = cooperativas.some(
     (cooperativa) => cooperativa.id === cooperativaId,
+  )
+    ? cooperativaId
+    : cooperativas[0]?.id ?? null;
+  const cooperativaSeleccionada = cooperativas.find(
+    (cooperativa) => cooperativa.id === cooperativaIdVigente,
   );
   const cooperativaSeleccionadaId = cooperativaSeleccionada?.id;
   const consultaVigente =
@@ -36,16 +41,6 @@ export default function Catalogo({ cooperativas }: CatalogoProps) {
       estadoCatalogo.estado === "cargando");
   const productos = consultaVigente ? estadoCatalogo.productos : [];
   const estadoVisible = consultaVigente ? estadoCatalogo.estado : "inicial";
-
-  useEffect(() => {
-    if (
-      cooperativas.length > 0 &&
-      !cooperativas.some((cooperativa) => cooperativa.id === cooperativaId)
-    ) {
-      setCooperativaId(cooperativas[0].id);
-      setPagina(1);
-    }
-  }, [cooperativas, cooperativaId]);
 
   useEffect(() => {
     if (cooperativaSeleccionadaId === undefined) {
