@@ -150,14 +150,14 @@ Ejecutado desde `web/` para la integración visual:
 
 - `npm.cmd run typecheck`: finalizó correctamente, sin errores de TypeScript.
 - `npm.cmd run build`: finalizó correctamente; Vite generó el bundle de producción.
-- `npm.cmd test -- src/catalogo/componentes/Catalogo.test.tsx`: **19 pruebas aprobadas**.
+- `npm.cmd test -- src/catalogo/componentes/Catalogo.test.tsx`: **20 pruebas aprobadas**.
 - `npm.cmd test -- src/App.test.tsx`: **3 pruebas aprobadas**.
-- `npm.cmd test`: **99 pruebas aprobadas en 8 archivos**.
+- `npm.cmd test`: **100 pruebas aprobadas en 8 archivos**.
 
 ## Limitaciones pendientes
 
 - La lista de cooperativas es una configuración estática temporal hasta disponer de un endpoint para obtenerla.
 - La API no permite conocer el total de productos ni confirmar si existe una página siguiente; se habilita el avance cuando la página actual trae los 20 resultados completos.
-- La presentación y el flujo se comprobaron con pruebas automatizadas y build, pero queda pendiente la verificación manual en navegador con el backend disponible.
+- La presentación y el flujo se comprobaron con pruebas automatizadas y build; además se realizó una visualización puntual en navegador. Queda pendiente una batería manual completa de navegación, dispositivos móviles y recuperación de conexión.
 - No se implementan caché, reintentos automáticos ni persistencia del catálogo.
 - La conversión de precio a `number` corresponde al DTO de visualización; no debe reutilizarse para cálculos financieros que requieran aritmética decimal exacta.

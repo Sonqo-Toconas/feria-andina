@@ -147,5 +147,6 @@ Ejecutadas desde `web/`:
 
 ## Funcionalidades pendientes
 
-- Verificar manualmente en un navegador el diseño adaptable, foco visible y recorrido completo de selección/paginación con el backend disponible; esta tarea se validó mediante pruebas automatizadas y compilación, no mediante navegador.
+- Completar una batería manual de navegación en navegador, diseño adaptable, foco visible y recuperación de conexión con el backend disponible. La visualización puntual mostró 20 productos de Puna Clara, precios ARS y productos agotados.
 - Sustituir la configuración temporal de cooperativas cuando exista un endpoint aprobado para listarlas.
+- Implementar autenticación, administración de productos y pedidos.

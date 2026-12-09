@@ -1,0 +1,176 @@
+=== M3.15 PRUEBA DE CODIGO ROTO ===
+
+miércoles, 9 de diciembre de 2026 03:50:47
+
+=== 1. PRUEBAS ORIGINALES ===
+npm notice run feria-andina-web@0.1.0 test
+npm notice run vitest run src/catalogo/componentes/TarjetaProducto.test.tsx
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/web[39m
+
+ [32mÔ£ô[39m src/catalogo/componentes/TarjetaProducto.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 76[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m   Start at [22m 03:50:48
+[2m   Duration [22m 2.21s[2m (environment 70%, import 25%, tests 4%, transform 1%)[22m
+
+Codigo de salida: 0
+
+=== 2. INTRODUCCION DEL ERROR ===
+diff --git a/web/src/catalogo/componentes/TarjetaProducto.tsx b/web/src/catalogo/componentes/TarjetaProducto.tsx
+index 2f59e95..1a08a96 100644
+--- a/web/src/catalogo/componentes/TarjetaProducto.tsx
++++ b/web/src/catalogo/componentes/TarjetaProducto.tsx
+@@ -20,7 +20,7 @@ export default function TarjetaProducto({ producto }: TarjetaProductoProps) {
+     <article className={`${estilos.tarjeta} ${claseDisponibilidad}`}>
+       <h3 className={estilos.nombre}>{producto.nombre}</h3>
+ 
+-      {tieneStock && (
++      {true && (
+         <p className={estilos.precio}>
+           Precio: {formatoPrecio.format(producto.precio)}
+         </p>
+
+=== 3. PRUEBAS CON CODIGO ROTO ===
+npm notice run feria-andina-web@0.1.0 test
+npm notice run vitest run src/catalogo/componentes/TarjetaProducto.test.tsx
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/web[39m
+
+ [31mÔØ»[39m src/catalogo/componentes/TarjetaProducto.test.tsx [2m([22m[2m10 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 81[2mms[22m[39m
+   [31mÔØ»[39m TarjetaProducto [2m(10)[22m
+     [32mÔ£ô[39m renderiza el nombre del producto[32m 55[2mms[22m[39m
+     [32mÔ£ô[39m utiliza un art├¡culo con el nombre como encabezado de nivel tres[32m 4[2mms[22m[39m
+     [32mÔ£ô[39m muestra el precio en pesos argentinos con dos decimales[32m 3[2mms[22m[39m
+     [32mÔ£ô[39m presenta varias unidades disponibles en plural[32m 2[2mms[22m[39m
+     [32mÔ£ô[39m presenta una unidad disponible en singular[32m 2[2mms[22m[39m
+     [32mÔ£ô[39m muestra Sin stock cuando el stock es cero[32m 1[2mms[22m[39m
+[31m     [31m├ù[31m no muestra el precio cuando no hay stock[39m[32m 5[2mms[22m[39m
+     [32mÔ£ô[39m muestra un precio igual a cero cuando hay stock[32m 1[2mms[22m[39m
+     [32mÔ£ô[39m renderiza completo un nombre de producto largo[32m 2[2mms[22m[39m
+[31m     [31m├ù[31m actualiza la disponibilidad y oculta el precio al recibir stock cero[39m[32m 4[2mms[22m[39m
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 2 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  src/catalogo/componentes/TarjetaProducto.test.tsx > TarjetaProducto > no muestra el precio cuando no hay stock
+Error: expect(element).not.toBeInTheDocument()
+
+expected document not to contain element, found <p
+  class="_precio_7f79ee"
+>
+  Precio: 
+  $┬á48.500,00
+</p> instead
+ ÔØ» src/catalogo/componentes/TarjetaProducto.test.tsx:75:48
+     73|     );
+     74|
+     75|     expect(screen.queryByText(/^Precio:/)).not.toBeInTheDocument();
+       |                                                ^
+     76|   });
+     77|
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/2]ÔÄ»
+
+ FAIL  src/catalogo/componentes/TarjetaProducto.test.tsx > TarjetaProducto > actualiza la disponibilidad y oculta el precio al recibir stock cero
+Error: expect(element).not.toBeInTheDocument()
+
+expected document not to contain element, found <p
+  class="_precio_7f79ee"
+>
+  Precio: 
+  $┬á48.500,00
+</p> instead
+ ÔØ» src/catalogo/componentes/TarjetaProducto.test.tsx:113:48
+    111|
+    112|     expect(screen.getByText("Sin stock")).toBeInTheDocument();
+    113|     expect(screen.queryByText(/^Precio:/)).not.toBeInTheDocument();
+       |                                                ^
+    114|   });
+    115| });
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/2]ÔÄ»
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m8 passed[39m[22m[90m (10)[39m
+[2m   Start at [22m 03:50:51
+[2m   Duration [22m 1.88s[2m (environment 71%, import 21%, tests 5%, transform 3%)[22m
+
+Codigo de salida: 1
+La ejecucion detecto un fallo.
+
+=== 4. RESTAURACION DEL CODIGO ===
+
+=== VERIFICACION DE RESTAURACION ===
+Hash original:   55633F7696EBDB74D342D639A2B78136F5523AECF3B3B9E6B3E3A89E4CD67407
+Hash restaurado: 55633F7696EBDB74D342D639A2B78136F5523AECF3B3B9E6B3E3A89E4CD67407
+Archivos identicos: True
+
+=== 5. PRUEBAS DESPUES DE RESTAURAR ===
+npm notice run feria-andina-web@0.1.0 test
+npm notice run vitest run src/catalogo/componentes/TarjetaProducto.test.tsx
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/web[39m
+
+ [32mÔ£ô[39m src/catalogo/componentes/TarjetaProducto.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 77[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m   Start at [22m 03:50:54
+[2m   Duration [22m 1.97s[2m (environment 73%, import 21%, tests 4%, transform 1%)[22m
+
+Codigo de salida: 0
+
+=== 6. SUITE COMPLETA ===
+npm notice run feria-andina-web@0.1.0 test
+npm notice run vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/web[39m
+
+ [32mÔ£ô[39m src/carrito/calcularTotal.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32mÔ£ô[39m src/carrito/calcularTotal.comparativa.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/productosApi.test.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/catalogoSlice.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32mÔ£ô[39m src/app/store.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 73[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/componentes/TarjetaProducto.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32mÔ£ô[39m src/App.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 111[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/componentes/Catalogo.test.tsx [2m([22m[2m20 tests[22m[2m)[22m[33m 587[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m      Tests [22m [1m[32m100 passed[39m[22m[90m (100)[39m
+[2m   Start at [22m 03:50:57
+[2m   Duration [22m 2.64s[2m (environment 65%, import 21%, tests 12%, transform 1%, worker 1%)[22m
+
+Codigo de salida: 0
+
+=== 7. TYPECHECK ===
+npm notice run feria-andina-web@0.1.0 typecheck
+npm notice run tsc --noEmit
+Codigo de salida: 0
+
+=== 8. BUILD ===
+npm notice run feria-andina-web@0.1.0 build
+npm notice run tsc --noEmit && vite build
+[36mvite v8.4.2 [32mbuilding client environment for production...[36m[39m
+transforming...
+Ô£ô 34 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.41 kB Ôöé gzip:  0.27 kB
+dist/assets/index-BxPAh-Pv.css    4.15 kB Ôöé gzip:  1.39 kB
+dist/assets/index-Ct_8ss4P.js   253.39 kB Ôöé gzip: 80.79 kB
+
+[32mÔ£ô built in 213ms[39m
+Codigo de salida: 0
+
+=== ESTADO FINAL GIT ===
+06a8fd2 feat: implement responsive product catalog interface
+a0ece43 feat: implement Redux catalog state and asynchronous product loading
+c0a6f3d feat: configure React and Vite frontend infrastructure
+5169748 feat: implement products catalog API with PostgreSQL integration tests
+59e9c89 chore: configure M3 development environment and backend
+597ef9c feat: add PostgreSQL catalog schema and demo data
+e7f2e5a docs: complete orders API design
+8752906 docs: document M2 prompt chain and decisions
+
