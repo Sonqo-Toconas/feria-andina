@@ -56,7 +56,7 @@ npm run typecheck
 
 ## Desarrollo por módulos
 
-- [ ] M1 — Developer Productivity con IA.
+- [x] M1 — Developer Productivity con IA.
 - [ ] M2 — Prompt Engineering para Desarrollo.
 - [ ] M3 — Desarrollo asistido por IA.
 - [ ] M4 — Calidad de Software con IA.
@@ -83,7 +83,14 @@ al proyecto.
 
 ## Estado del proyecto
 
-En desarrollo — Módulo 1.
+Módulo 1 — Implementación técnica completada.
+
+- Comparación de GitHub Copilot y Cursor realizada.
+- Implementación del cálculo del carrito revisada.
+- 18 pruebas automatizadas aprobadas.
+- Comprobación de TypeScript sin errores.
+- Documentación y evidencias disponibles.
+- Entrega académica pendiente de verificación.
 
 ## Autor
 
