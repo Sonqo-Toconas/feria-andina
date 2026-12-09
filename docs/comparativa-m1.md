@@ -1,4 +1,4 @@
-# M1 — Comparativa de asistentes de IA
+# Comparativa M1 · calcularTotal
 
 ## 1. Información general
 
@@ -316,7 +316,37 @@ y podrían utilizar métodos de medición diferentes.
 La evaluación se realizó sobre una única funcionalidad
 y no constituye una prueba general de rendimiento.
 
-## 12. Conclusión
+## 12. Para qué tarea usaría cada herramienta
+
+### GitHub Copilot
+
+Utilizaría Copilot para tareas de desarrollo cotidiano
+dentro de Visual Studio Code, implementación de funciones,
+generación de pruebas unitarias y modificaciones acotadas.
+
+En esta experiencia se destacó por generar una prueba
+que verificaba tanto el descuento como el redondeo decimal.
+
+### Cursor
+
+Utilizaría Cursor para implementar funcionalidades,
+realizar refactorizaciones y efectuar modificaciones
+que requieran analizar varios archivos del proyecto.
+
+En esta experiencia generó una implementación iterativa
+fácil de mantener y obtuvo un menor tiempo de generación.
+
+### Criterio de selección
+
+La elección de una herramienta dependerá de la complejidad
+de la tarea, la calidad de los resultados y las posibilidades
+de integración con el entorno de desarrollo.
+
+Estas preferencias se basan en la experiencia realizada
+y no representan una superioridad general de una
+herramienta sobre la otra.
+
+## 13. Conclusión
 
 GitHub Copilot y Cursor demostraron ser herramientas
 capaces de generar una implementación funcional a
