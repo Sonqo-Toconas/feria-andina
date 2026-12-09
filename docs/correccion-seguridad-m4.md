@@ -108,10 +108,13 @@ No se ejecutaron pruebas PostgreSQL, no se accedió a credenciales, no se instal
 
 ## Cierre documental P031
 
+Commit de la corrección GREEN, verificado mediante Git: `5897847abc20c5b7cff238edf0c7b8f929d95ec2` (`fix: log order access denials securely with regression tests`).
+
 Se revisaron las evidencias originales, conservadas sin modificaciones:
 
 - [Evidencia RED de P029](evidencias/m4/seguridad-red.txt). SHA256 verificado: `7ed2a54cbca9dba9adfd2f39d64ebf21cd7566b0c30961adfd4b117c40158f93`. Registra tres pruebas fallidas por ausencia de eventos, una aprobada y código de salida 1.
 - [Evidencia GREEN de P030](evidencias/m4/seguridad-green.txt). SHA256 verificado: `2a24bb5f2d5dcda411fc6904cf77cf060257424c911f1715db24ec85f0968c7b`. Registra las cuatro pruebas de seguridad aprobadas, 142 pruebas ordinarias aprobadas en nueve archivos, typecheck y compilación correctos, y la cobertura indicada arriba.
+- [Verificación final M4](evidencias/m4/verificacion-final.txt). Registra 142 pruebas ordinarias, 32 de integración PostgreSQL, 100 de frontend, typecheck, compilaciones y códigos de salida 0.
 
 La prueba `api/tests/pedidos.seguridad.test.ts` conserva el SHA256 esperado: `450B449670FB555057A393A4068009BEAF6E73D4B54D759E37AF22DFC145F883`.
 

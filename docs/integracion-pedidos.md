@@ -101,6 +101,10 @@ TypeScript (`npm.cmd run typecheck`) y compilación (`npm.cmd run build`) finali
 
 CB19 continúa pospuesto: no se simula ni se presenta como verificada una pérdida real de comunicación durante `COMMIT`. Esta ejecución tampoco incorpora autenticación real ni idempotencia persistente.
 
+## Cierre de verificación M4 — 9 de diciembre de 2026
+
+La [evidencia final](evidencias/m4/verificacion-final.txt) confirma typecheck y compilación de backend y frontend, 142 pruebas ordinarias de backend en 9 archivos, 32 pruebas PostgreSQL en 2 archivos (22 de pedidos y 10 de catálogo) y 100 pruebas frontend en 8 archivos; todos los comandos finalizaron con código 0. Las 138 pruebas ordinarias citadas en la sección M4.8 son históricas, previas a SEG01–SEG04. La verificación final no cambia el alcance de integración descrito aquí ni convierte la suite en prueba de autenticación real, despliegue o migración desde cero.
+
 ## Limitaciones
 
 - Las pruebas requieren `.env.test`, PostgreSQL y la base de pruebas inicializada previamente con migraciones y seed; la ejecución M4.8 se realizó contra esa base existente y no prueba migraciones desde cero.

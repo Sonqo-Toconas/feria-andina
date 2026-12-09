@@ -7,7 +7,7 @@ Esta actividad parte del diagnóstico P023 registrado en [diagnostico-code-smell
 | ID | Hallazgo | Evaluación propuesta |
 |---|---|---|
 | CS01 | `catch` redundante alrededor de `validarEntradaConfirmacion`; solo vuelve a lanzar el error recibido. | Refactorización seleccionada: reemplazarlo por una asignación directa a `const`. Riesgo bajo porque no transforma ni maneja el error. |
-| CS02 | `pedidoId` se almacena en `operacionesPendientes`, pero no se consume al descontar stock. | Refactorización seleccionada e independiente: retirar el campo y su asignación, preservando la estructura restante y el orden de operaciones. Estado: implementado y verificado; commit pendiente. |
+| CS02 | `pedidoId` se almacena en `operacionesPendientes`, pero no se consume al descontar stock. | Refactorización seleccionada e independiente: retirar el campo y su asignación, preservando la estructura restante y el orden de operaciones. Estado: implementado y verificado. |
 | CS03 | `confirmarCarrito` concentra validación, coordinación transaccional, persistencia, agrupación y DTO. | Pospuesto: separar fases podría ocultar o alterar el orden que protege los invariantes transaccionales. Requiere definir un límite de extracción acotado y evaluar su riesgo antes de cambiarlo. |
 
 CS01 y CS02 son cambios independientes y de bajo riesgo, implementados por separado. No se registra una revisión independiente del desarrollador.
@@ -63,10 +63,9 @@ La integración PostgreSQL no formó parte de la verificación histórica de CS0
 
 - CS01: implementado; verificaciones anteriores y posteriores aprobadas.
 - Commit CS01: `cec8a1fec945c35a4b0e071d5ef5c77fa21ab2e0` (`refactor: remove redundant order validation catch`).
-- CS02: implementado y verificado; commit pendiente.
+- CS02: implementado y verificado.
+- Commit CS02: `32db286f33a7ebdcd748fa3118996b4285e80059` (`refactor: remove unused pending order field`).
 - CS03: pospuesto.
-- Commit CS02: pendiente; no se creó ningún commit.
-- Mensaje previsto para CS02: `refactor: remove unused pending order field`.
 
 ## CS02 — Eliminación de `pedidoId` sin consumidor
 
@@ -78,7 +77,7 @@ La línea base se comprobó con el árbol limpio en la rama `m4/calidad`. CS01 y
 | `npm.cmd test -- --run tests/pedidos.servicio.test.ts` | 31 pruebas aprobadas. |
 | `npm.cmd test` | 138 pruebas aprobadas en 8 archivos. |
 
-Antes de CS02 no se ejecutó `npm.cmd run build` ni una medición de cobertura nueva; para la comparación se usan las mediciones registradas de P022 y P024.
+Antes de CS02 no se ejecutó `npm.cmd run build` ni una medición de cobertura nueva; para la comparación se usan la línea base P022 y la medición posterior a CS01, sin asignar a esta última un identificador de prompt.
 
 Antes:
 
@@ -133,12 +132,12 @@ La cobertura posterior de la suite ordinaria es 81,96% statements (350/427), 87,
 | Medición | Statements | Branches | Functions | Lines |
 |---|---:|---:|---:|---:|
 | P022, cobertura inicial M4 | 82,05% | 87,13% | 78,31% | 82,81% |
-| P024, posterior a CS01 | 81,96% | 87,13% | 78,31% | 82,73% |
+| Medición posterior a CS01 | 81,96% | 87,13% | 78,31% | 82,73% |
 | Posterior a CS02 | 81,96% | 87,13% | 78,31% | 82,73% |
 | Diferencia CS02 vs. P022 | -0,09 | 0,00 | 0,00 | -0,08 |
-| Diferencia CS02 vs. P024 | 0,00 | 0,00 | 0,00 | 0,00 |
+| Diferencia CS02 vs. medición posterior a CS01 | 0,00 | 0,00 | 0,00 | 0,00 |
 
-Las mediciones P022 y P024 se toman de la documentación/evidencia existente; la medición posterior es la ejecución real de esta actividad. No se fija ni se atribuye un aumento artificial de cobertura. No se modificaron pruebas. La integración no se ejecutó en esta verificación inicial de CS02; los resultados de la verificación posterior de ambas refactorizaciones se registran en la sección siguiente.
+La medición P022 y la medición posterior a CS01 se toman de la documentación/evidencia existente; la medición posterior a CS02 es la ejecución real de esta actividad. No se fija ni se atribuye un aumento artificial de cobertura. No se modificaron pruebas. La integración no se ejecutó en esta verificación inicial de CS02; los resultados de la verificación posterior de ambas refactorizaciones se registran en la sección siguiente.
 
 ## Verificación posterior a CS01 y CS02 — 9 de diciembre de 2026
 
@@ -155,3 +154,5 @@ Resultados reales de la verificación consolidada posterior a ambas refactorizac
 | Integración total | 32 pruebas aprobadas en 2 archivos; duración: 2.10 segundos. |
 
 Todos los comandos de esta verificación finalizaron con código de salida 0.
+
+Los hashes CS01 y CS02 se contrastaron con el historial real de Git en `m4/calidad`. La verificación final consolidada posterior también a la corrección de seguridad está en [Bitácora M4](bitacora-m4.md) y [la evidencia final](evidencias/m4/verificacion-final.txt). La línea base P022 y las mediciones de las etapas de CS01 y CS02 se conservan como datos históricos, no como valores finales actuales.

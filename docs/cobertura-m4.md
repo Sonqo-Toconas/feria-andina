@@ -102,3 +102,16 @@ No hay líneas o ramas no cubiertas en `src/validaciones/pedidos.validacion.ts`;
 - Autenticación y autorización HTTP ordinarias se probaron con identidades inyectadas. Esta medición no certifica un proveedor de identidad real.
 - Los archivos de tipos se incluyeron deliberadamente, aunque el compilador los borra y no contienen instrucciones ejecutables. No se excluyeron módulos de producción para elevar porcentajes.
 - El directorio de reportes permanece local e ignorado; solo el `coverage-summary.json` solicitado se versiona como evidencia puntual.
+
+## Medición final — 9 de diciembre de 2026
+
+La verificación consolidada posterior a la corrección SEC03 volvió a ejecutar cobertura sobre la suite ordinaria final: 142 pruebas aprobadas en 9 archivos. La evidencia [verificacion-final.txt](evidencias/m4/verificacion-final.txt) registra:
+
+| Métrica | Cobertura final |
+|---|---:|
+| Statements | 82,21% |
+| Branches | 87,13% |
+| Functions | 78,57% |
+| Lines | 82,97% |
+
+Esta medición final describe el estado actual; los valores anteriores (82,05%, 87,13%, 78,31% y 82,81%) se conservan como línea base histórica. La ejecución de cobertura repite la suite ordinaria y no añade otras 142 pruebas al total independiente de M4. Las 32 pruebas de integración PostgreSQL y las 100 pruebas de frontend no forman parte de estas métricas de backend.

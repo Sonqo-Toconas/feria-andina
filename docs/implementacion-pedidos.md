@@ -224,6 +224,10 @@ La evidencia `docs/evidencias/m4/resultado-integracion.txt` registra TypeScript 
 
 La autenticación real sigue pendiente; los éxitos de pedidos se prueban con identidades inyectadas por fixtures. No existe idempotencia persistente. CB19 conserva su posposición: no se simuló pérdida real de comunicación durante `COMMIT`. Supertest gestiona un servidor HTTP temporal; no es necesario iniciar manualmente el servidor de Feria Andina. La arquitectura y el procedimiento están documentados en [integración de pedidos](integracion-pedidos.md).
 
+## Verificación final posterior — 9 de diciembre de 2026
+
+La evidencia [verificacion-final.txt](evidencias/m4/verificacion-final.txt) registra el estado consolidado posterior a SEC03: backend ordinario con **142 pruebas en 9 archivos**, integración PostgreSQL con **32 pruebas en 2 archivos** (22 de pedidos y 10 de catálogo), y frontend con **100 pruebas en 8 archivos**. TypeScript y compilación de ambas aplicaciones finalizaron correctamente; todos los comandos terminaron con código 0. Las 138 pruebas ordinarias indicadas en M4.8 son el resultado histórico de esa etapa, antes de añadir las pruebas de seguridad. Las pruebas ordinarias y su repetición bajo cobertura no se suman dos veces.
+
 ## Limitaciones
 
 - P017 no incluía endpoints HTTP; P018 incorpora únicamente `POST /api/pedidos`.

@@ -133,7 +133,7 @@ El frontend de desarrollo escucha en `http://127.0.0.1:5173` y reenvía `/api` a
 - [x] M1 — Developer Productivity con IA.
 - [x] M2 — Prompt Engineering para Desarrollo.
 - [x] M3 — Desarrollo asistido por IA y catálogo implementado.
-- [ ] M4 — Calidad de Software con IA.
+- [x] M4 — Calidad de Software con IA.
 - [ ] M5 — Automatización del ciclo de desarrollo.
 - [ ] M6 — Proyecto integrador.
 
@@ -144,6 +144,7 @@ El frontend de desarrollo escucha en `http://127.0.0.1:5173` y reenvía `/api` a
 - [Arquitectura del sistema](docs/architecture.md)
 - [Biblioteca de prompts](docs/prompts.md)
 - [Bitácora de desarrollo](docs/bitacora.md)
+- [Bitácora del Módulo 4](docs/bitacora-m4.md)
 
 ### Instrucciones para asistentes de IA
 
@@ -175,6 +176,18 @@ El frontend de desarrollo escucha en `http://127.0.0.1:5173` y reenvía `/api` a
 - [Catálogo asíncrono con Redux Toolkit](docs/catalogo-redux.md)
 - [Prueba de código roto](docs/evidencias/m3/prueba-codigo-roto.txt)
 
+### Entregables M4
+
+- [Bitácora de calidad antes del deploy](docs/bitacora-m4.md)
+- [Casos borde de pedidos y stock](docs/casos-borde-m4.md)
+- [Integración de pedidos con PostgreSQL](docs/integracion-pedidos.md)
+- [Cobertura backend](docs/cobertura-m4.md)
+- [Refactorizaciones](docs/refactorizaciones-m4.md)
+- [Revisión del PR #1](docs/code-review-m4.md)
+- [Auditoría de seguridad](docs/auditoria-seguridad-m4.md)
+- [Corrección RED/GREEN de seguridad](docs/correccion-seguridad-m4.md)
+- [Evidencia de verificación final](docs/evidencias/m4/verificacion-final.txt)
+
 ## Uso de inteligencia artificial
 
 El proyecto utiliza asistentes de inteligencia artificial
@@ -186,7 +199,7 @@ al proyecto.
 
 ## Estado del proyecto
 
-Módulos 1, 2 y 3 — Desarrollo técnico, documentación y catálogo implementado.
+Módulos 1, 2 y 3 completados. M4 — calidad, refactorizaciones, revisión y corrección de seguridad documentadas y verificadas; ver [Bitácora M4](docs/bitacora-m4.md). Esto no significa que el proyecto esté listo para producción.
 
 ### Implementado
 
@@ -195,6 +208,7 @@ Módulos 1, 2 y 3 — Desarrollo técnico, documentación y catálogo implementa
 - Instrucciones para asistentes de IA y tres Agent Skills reutilizables.
 - Esquema PostgreSQL y datos de demostración del catálogo.
 - API REST `GET /api/productos` mediante Express por capas.
+- Confirmación transaccional de pedidos mediante `POST /api/pedidos`, actualmente protegida por un resolvedor de identidad que falla cerrado.
 - Catálogo React con Redux Toolkit, estados asíncronos y paginación.
 - Tarjetas de productos con disponibilidad, stock y formato monetario ARS.
 - Prueba deliberada y reversible de un error funcional.
@@ -227,10 +241,15 @@ Estas cifras corresponden a verificaciones históricas documentadas, no a una nu
 ### Limitaciones actuales
 
 - La lista de cooperativas es temporal y estática.
-- No están implementados autenticación, autorización, pedidos ni administración completa de productos.
+- La autenticación real sigue pendiente; `POST /api/pedidos` está implementado, pero falla cerrado sin identidad confiable. La interfaz de confirmación y los endpoints de consulta/gestión de pedidos siguen pendientes.
 - La integración requiere PostgreSQL local y configuración `.env.test` válida fuera del control de versiones.
 - Pendiente una batería manual completa de navegación, dispositivos móviles y recuperación de conexión.
-- Pendiente implementar caché, persistencia del catálogo y automatización completa de CI/CD.
+- Pendientes la caché del catálogo en frontend y la automatización completa de CI/CD.
+- Pendientes adicionales de M4: registro persistente y alertas de seguridad, además de la prueba síncrona de fallo de `console.warn`.
+
+### Verificación M4
+
+La evidencia final del 9 de diciembre de 2026 registra 142 pruebas ordinarias de backend, 32 pruebas de integración PostgreSQL y 100 pruebas de frontend: 274 pruebas independientes aprobadas. TypeScript y compilación de backend y frontend finalizaron correctamente. La cobertura backend fue 82,21% statements, 87,13% branches, 78,57% functions y 82,97% lines. La cobertura vuelve a ejecutar la suite ordinaria y no se suma al total. Son resultados de la verificación documentada, no una certificación de producción.
 
 El estado de las entregas académicas y calificaciones
 se gestiona mediante la plataforma de Alkemy.
