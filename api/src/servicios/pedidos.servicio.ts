@@ -1,7 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { ErrorNegocioPedido, esErrorNegocioPedido } from "../errores/pedidos.errores.js";
 import type {
-  EntradaConfirmacion,
   IdentidadAutenticada,
   LineaPedidoConfirmado,
   PedidoConfirmadoDto,
@@ -47,12 +46,7 @@ export function crearServicioPedidos(
         throw new ErrorNegocioPedido("ROL_NO_AUTORIZADO");
       }
 
-      let entrada: EntradaConfirmacion;
-      try {
-        entrada = validarEntradaConfirmacion(datos);
-      } catch (error) {
-        throw error;
-      }
+      const entrada = validarEntradaConfirmacion(datos);
 
       let cliente: PoolClient | null = null;
       let transaccionIniciada = false;
