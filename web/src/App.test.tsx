@@ -2,22 +2,41 @@
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { afterEach, describe, expect, it } from "vitest";
+import { Provider } from "react-redux";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { crearStore } from "./app/store";
 import App from "./App";
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(
+    new Response(JSON.stringify([]), { status: 200 }),
+  ));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function renderizarApp() {
+  return render(
+    <Provider store={crearStore()}>
+      <App />
+    </Provider>,
+  );
+}
 
 describe("App", () => {
-  it("renderiza la interfaz inicial", () => {
-    render(<App />);
+  it("integra el catálogo y muestra su estado vacío", async () => {
+    renderizarApp();
 
-    expect(
-      screen.getByText(/el catálogo se encuentra en desarrollo/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No hay productos para mostrar en esta página.")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Cooperativa" })).toBeInTheDocument();
   });
 
   it("expone el nombre del proyecto como encabezado principal", () => {
-    render(<App />);
+    renderizarApp();
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Feria Andina" }),
@@ -25,7 +44,7 @@ describe("App", () => {
   });
 
   it("presenta el catálogo dentro de la sección principal", () => {
-    render(<App />);
+    renderizarApp();
 
     const contenidoPrincipal = screen.getByRole("main");
 
@@ -35,5 +54,10 @@ describe("App", () => {
         name: "Catálogo de productos",
       }),
     ).toBeInTheDocument();
+    expect(
+      within(contenidoPrincipal).getAllByRole("region", {
+        name: "Catálogo de productos",
+      }),
+    ).toHaveLength(1);
   });
 });

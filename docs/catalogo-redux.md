@@ -14,6 +14,8 @@ El catálogo permite solicitar productos de una cooperativa y página, y represe
 | `web/src/catalogo/catalogoSlice.ts` | `cargarProductos`, estado inicial, reducers asíncronos y `reiniciarCatalogo`. |
 | `web/src/catalogo/catalogoSlice.test.ts` | Pruebas del flujo Redux con stores independientes y promesas controladas. |
 | `web/src/app/store.ts` | Store de la aplicación y fábrica `crearStore` para pruebas. |
+| `web/src/catalogo/componentes/Catalogo.tsx` | Integración visual de la consulta, selección de cooperativa, estados y paginación. |
+| `web/src/catalogo/cooperativasDemo.ts` | Opciones estáticas temporales para las dos cooperativas de demostración. |
 
 ## Contrato HTTP
 
@@ -120,24 +122,42 @@ const solicitud = dispatch(cargarProductos({ cooperativaId: 7 }));
 solicitud.abort();
 ```
 
+## Integración del componente
+
+`Catalogo` recibe las cooperativas por props y no depende de la configuración de demostración. La aplicación entrega temporalmente los IDs confirmados 1 (Cooperativa Textil Puna Clara) y 2 (Cooperativa Artesanal Quebrada Viva), definidos en `cooperativasDemo.ts`; no son una respuesta simulada del servidor. La primera opción se selecciona inicialmente y cada cambio reinicia la consulta a página 1. Si las opciones aparecen después del montaje o la selección deja de estar disponible, la selección local se sincroniza con la primera opción sin despachar durante el renderizado.
+
+La cooperativa, página y contador de reintento son estado local de navegación. El componente despacha `cargarProductos` desde un efecto, no durante el renderizado. Al limpiar el efecto, llama `abort()` sobre la promesa despachada. Por tanto, cambiar de cooperativa/página, reintentar y desmontar cancela la petición anterior. Las solicitudes nuevas no quedan bloqueadas por una anterior en curso; `solicitudActivaId` sigue siendo la autoridad del slice para ignorar respuestas obsoletas.
+
+La interfaz compara los parámetros seleccionados con `cooperativaId` y `pagina` del estado Redux. Hasta que la consulta vigente tenga resultado, muestra carga y no presenta productos ni errores de la selección anterior. En `StrictMode`, el ciclo adicional de montaje cancela la primera petición y permite que la siguiente se ejecute; no hay una condición `condition` que bloquee solicitudes por el estado `cargando`.
+
+La respuesta se muestra mediante `TarjetaProducto`, con `producto.id` como `key`. Se informa el número de resultados recibidos en la página, no un total global. El botón Siguiente solo se habilita con una respuesta vigente de 20 productos y mientras la página no exceda `2147483647`; Anterior queda disponible desde cualquier página mayor que 1, incluso si está vacía. Ambos botones se deshabilitan mientras carga y cambiar de cooperativa vuelve a página 1.
+
+El contrato `GET /api/productos` no contiene total de productos ni `hasNextPage`. Así, una página con 20 resultados habilita el avance, pero el cliente no puede asegurar que la siguiente página no esté vacía. No se altera el contrato HTTP para esta interfaz.
+
+Los mensajes usan roles accesibles `status`/`alert`; el selector tiene etiqueta visible y los controles son botones nativos con foco visible. `Catalogo.module.css` adapta la cuadrícula de una columna en pantallas pequeñas a dos, tres o cuatro columnas según el espacio disponible. Si no se proporcionan cooperativas, se muestra un mensaje y no se despacha ninguna solicitud.
+
 ## Pruebas implementadas
 
 `productosApi.test.ts` cubre arreglos válidos y vacíos, stock y precio cero, parámetros fuera de rango o no finitos, valores máximos permitidos, tipos de campos inválidos, propiedades requeridas ausentes, respuesta no-array, elementos `null`, errores HTTP/red/JSON y cancelación. La prueba de cancelación comprueba que `fetch` recibe exactamente el `AbortSignal` proporcionado y luego aborta mientras la solicitud permanece pendiente.
 
 `catalogoSlice.test.ts` usa stores separados creados con `crearStore`. Comprueba transición de error a reintento exitoso, limpieza de productos en `pending`, conservación de stock cero, cancelación activa y cuatro carreras con solicitudes reales del thunk: resultado antiguo tardío, rechazo antiguo tardío, reinicio durante una solicitud y abort de una solicitud reemplazada. Las promesas se resuelven o rechazan explícitamente, sin temporizadores. También se conserva la prueba aislada de protección del reducer.
 
+`Catalogo.test.tsx` monta el componente con `Provider` y un store independiente por prueba. Con `fetch` simulado comprueba la consulta inicial, carga pendiente, productos y stock cero, vacío, error accesible y reintento, cambio de cooperativa, reinicio de página, avance/regreso, límite por tamaño de respuesta, regreso desde página vacía, cancelación al desmontar, cambio rápido con respuestas fuera de orden, `StrictMode`, ausencia de cooperativas y llegada dinámica de opciones. Se comprueban parámetros y contenido visible; las promesas controladas evitan esperas arbitrarias. `App.test.tsx` integra la vista con Provider y respuesta simulada, además de conservar las verificaciones de encabezados y `main`. Los mocks se restauran y el DOM se limpia tras cada prueba; no hay solicitudes reales.
+
 ## Resultados verificados
 
-Ejecutado desde `web/` en esta corrección:
+Ejecutado desde `web/` para la integración visual:
 
 - `npm.cmd run typecheck`: finalizó correctamente, sin errores de TypeScript.
 - `npm.cmd run build`: finalizó correctamente; Vite generó el bundle de producción.
-- `npm.cmd test`: aprobó **70 pruebas en 6 archivos**.
-- Ejecución focalizada de las dos suites del catálogo: **44 pruebas aprobadas en 2 archivos**; la suite de `productosApi` aporta 32 casos y la de `catalogoSlice`, 12.
+- `npm.cmd test -- src/catalogo/componentes/Catalogo.test.tsx`: **19 pruebas aprobadas**.
+- `npm.cmd test -- src/App.test.tsx`: **3 pruebas aprobadas**.
+- `npm.cmd test`: **99 pruebas aprobadas en 8 archivos**.
 
 ## Limitaciones pendientes
 
-- Todavía no hay componentes visuales para mostrar, filtrar o paginar el catálogo.
-- El estado representa un único catálogo activo; al iniciar otra solicitud se limpian inmediatamente los productos visibles y gana la solicitud despachada más recientemente.
+- La lista de cooperativas es una configuración estática temporal hasta disponer de un endpoint para obtenerla.
+- La API no permite conocer el total de productos ni confirmar si existe una página siguiente; se habilita el avance cuando la página actual trae los 20 resultados completos.
+- La presentación y el flujo se comprobaron con pruebas automatizadas y build, pero queda pendiente la verificación manual en navegador con el backend disponible.
 - No se implementan caché, reintentos automáticos ni persistencia del catálogo.
 - La conversión de precio a `number` corresponde al DTO de visualización; no debe reutilizarse para cálculos financieros que requieran aritmética decimal exacta.

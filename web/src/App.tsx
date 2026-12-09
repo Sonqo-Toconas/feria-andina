@@ -1,4 +1,6 @@
 import estilos from "./App.module.css";
+import Catalogo from "./catalogo/componentes/Catalogo";
+import { cooperativasDemo } from "./catalogo/cooperativasDemo";
 
 export default function App() {
   return (
@@ -18,9 +20,7 @@ export default function App() {
           <h2 id="titulo-catalogo" className={estilos.subtitulo}>
             Catálogo de productos
           </h2>
-          <p className={estilos.estado}>
-            El catálogo se encuentra en desarrollo.
-          </p>
+          <Catalogo cooperativas={cooperativasDemo} />
         </section>
       </main>
 

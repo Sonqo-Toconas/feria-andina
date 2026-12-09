@@ -36,19 +36,13 @@
 }
 
 .seccion {
-  max-width: 48rem;
+  width: 100%;
 }
 
 .subtitulo {
-  margin: 0;
+  margin: 0 0 1rem;
   font-size: 1.35rem;
   line-height: 1.3;
-}
-
-.estado {
-  margin: 1rem 0 0;
-  color: var(--color-texto-secundario);
-  line-height: 1.6;
 }
 
 .pie {
