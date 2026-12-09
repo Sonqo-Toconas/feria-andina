@@ -138,3 +138,6 @@ decisiones técnicas se encuentran registrados en:
 - [Bitácora del Módulo 2](bitacora-m2.md)
 - [Diseño de la API de pedidos](api-pedidos.md)
 - [Arquitectura del sistema](architecture.md)
+- [Bitácora del Módulo 3](bitacora-m3.md)
+
+La documentación del Módulo 3 conserva las decisiones técnicas del catálogo, los ajustes críticos y la evidencia de la prueba deliberadamente defectuosa en su propio documento.

@@ -249,3 +249,17 @@ inconsistencias antes de implementar el código.
 
 Las skills reutilizables permiten mantener criterios
 uniformes durante el desarrollo asistido por IA.
+
+## Registro 005 — Catálogo M3
+
+- Fecha: 09/12/2026.
+- Módulo: M3 — Desarrollo asistido por IA.
+- Herramienta principal: GitHub Copilot Chat en modo agente.
+- Estado: catálogo backend y frontend implementado y documentado.
+
+Las propuestas de IA fueron revisadas, corregidas y auditadas antes de incorporarse. Los resultados posteriores incluyeron 59 pruebas backend ordinarias, 10 pruebas de integración con PostgreSQL real y 100 pruebas frontend.
+
+La evidencia de la prueba deliberadamente defectuosa, los diez criterios de decisión, los seis commits y las limitaciones pendientes se concentran en:
+
+- [Bitácora detallada M3](bitacora-m3.md)
+- [Prueba de código roto](evidencias/m3/prueba-codigo-roto.txt)

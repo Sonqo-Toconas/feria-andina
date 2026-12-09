@@ -1,0 +1,52 @@
+.tarjeta {
+  min-width: 0;
+  padding: 1.125rem;
+  border: 1px solid var(--color-borde, #d8dde2);
+  border-inline-start: 4px solid var(--color-acento, #68734a);
+  border-radius: 0.375rem;
+  background-color: var(--color-superficie, #fffdfa);
+}
+
+.disponible {
+  --color-acento: #526342;
+}
+
+.agotado {
+  --color-acento: #91432f;
+}
+
+.nombre {
+  margin: 0;
+  color: #292a27;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.precio {
+  margin: 0.75rem 0 0;
+  color: #783924;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.disponibilidad {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.75rem 0 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  background-color: #edf0e8;
+  color: #35432b;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.agotado .disponibilidad {
+  background-color: #f5e9e4;
+  color: #702f20;
+}

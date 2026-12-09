@@ -19,9 +19,10 @@ administración de pedidos mediante herramientas digitales.
 - Estilos: CSS Modules.
 - Backend: Node.js, Express y TypeScript.
 - Base de datos: PostgreSQL.
-- Testing: Vitest.
+- Testing: Vitest, Supertest, React Testing Library y jsdom.
+- Acceso a PostgreSQL: node-postgres (`pg`).
 - Control de versiones: Git y GitHub.
-- CI/CD: GitHub Actions.
+- CI/CD previsto para módulos posteriores: GitHub Actions (no implementado).
 
 Incorporar las tecnologías progresivamente según los
 requerimientos de cada módulo del curso.
@@ -42,30 +43,96 @@ adicionales sin justificación y aprobación humana.
 
 Requisitos:
 
-- Node.js.
-- npm.
+- Versiones verificadas: Node.js `v26.2.0` y npm `12.2.3`.
+- Mínimos técnicos de la herramienta: Node.js `20.19+` en la rama 20, `22.12+` en la rama 22 o `24+`; npm `9+` (lockfile v3).
+- PostgreSQL: la integración M3 se ejecutó contra un servidor real, pero la evidencia no registra su versión exacta. Mínimo técnico del esquema: PostgreSQL 14 por los valores `Infinity` de `NUMERIC`.
 - Git.
+- PostgreSQL para ejecutar el backend y las pruebas de integración.
+- Visual Studio Code o un entorno compatible recomendado para el proyecto.
 
-Desde la raíz del repositorio:
+Instalar las dependencias registradas en cada aplicación:
 
 ```bash
 cd web
 npm ci
+
+cd ../api
+npm ci
 ```
+
+### Configuración de PostgreSQL
+
+Mantener bases y usuarios separados por entorno:
+
+- Desarrollo: base `feria_andina`, usuario `feria_app`.
+- Pruebas: base `feria_andina_test`, usuario `feria_test`.
+
+El backend usa `api/.env` y las pruebas de integración usan `api/.env.test`; ambos archivos son locales y están excluidos del control de versiones. La integración exige `NODE_ENV=test`, `DB_HOST=127.0.0.1` y `DB_PORT=5432`. Ejemplos con un marcador, no una contraseña real:
+
+```dotenv
+NODE_ENV=development
+PORT=3001
+HOST=127.0.0.1
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_NAME=feria_andina
+DB_USER=feria_app
+DB_PASSWORD=REEMPLAZAR_LOCALMENTE
+```
+
+```dotenv
+NODE_ENV=test
+PORT=3001
+HOST=127.0.0.1
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_NAME=feria_andina_test
+DB_USER=feria_test
+DB_PASSWORD=REEMPLAZAR_LOCALMENTE
+```
+
+Aplicar manualmente la migración y el seed en ambas bases recién inicializadas. No son idempotentes: no volver a ejecutarlos sobre una base que ya los recibió.
+
+```bash
+psql -X -h 127.0.0.1 -p 5432 -U feria_app -W -d feria_andina -v ON_ERROR_STOP=1 -f api/db/migrations/001_catalogo.sql
+psql -X -h 127.0.0.1 -p 5432 -U feria_app -W -d feria_andina -v ON_ERROR_STOP=1 -f api/db/seeds/001_catalogo_demo.sql
+psql -X -h 127.0.0.1 -p 5432 -U feria_test -W -d feria_andina_test -v ON_ERROR_STOP=1 -f api/db/migrations/001_catalogo.sql
+psql -X -h 127.0.0.1 -p 5432 -U feria_test -W -d feria_andina_test -v ON_ERROR_STOP=1 -f api/db/seeds/001_catalogo_demo.sql
+```
+
+Los detalles de configuración segura están en [Base de datos](docs/base-datos.md) y [Backend](docs/backend.md).
 
 ## Comandos disponibles
 
+Frontend, desde `web/`:
+
 ```bash
+npm run dev
+npm run typecheck
+npm run build
 npm test
 npm run test:watch
-npm run typecheck
+npm run preview
 ```
+
+Backend, desde `api/`:
+
+```bash
+npm run typecheck
+npm run build
+npm start
+npm test
+npm run test:watch
+npm run test:integration
+```
+
+El frontend de desarrollo escucha en `http://127.0.0.1:5173` y reenvía `/api` al backend en `http://127.0.0.1:3001`. El health check está disponible en `GET /api/health`.
 
 ## Desarrollo por módulos
 
 - [x] M1 — Developer Productivity con IA.
 - [x] M2 — Prompt Engineering para Desarrollo.
-- [ ] M3 — Desarrollo asistido por IA.
+- [x] M3 — Desarrollo asistido por IA y catálogo implementado.
 - [ ] M4 — Calidad de Software con IA.
 - [ ] M5 — Automatización del ciclo de desarrollo.
 - [ ] M6 — Proyecto integrador.
@@ -98,6 +165,16 @@ npm run typecheck
 - [Diseño de la API de pedidos](docs/api-pedidos.md)
 - [Bitácora del Módulo 2](docs/bitacora-m2.md)
 
+### Entregables M3
+
+- [Bitácora del Módulo 3](docs/bitacora-m3.md)
+- [API de productos](docs/api-productos.md)
+- [Base de datos del catálogo](docs/base-datos.md)
+- [Backend del catálogo](docs/backend.md)
+- [Frontend del catálogo](docs/frontend.md)
+- [Catálogo asíncrono con Redux Toolkit](docs/catalogo-redux.md)
+- [Prueba de código roto](docs/evidencias/m3/prueba-codigo-roto.txt)
+
 ## Uso de inteligencia artificial
 
 El proyecto utiliza asistentes de inteligencia artificial
@@ -109,41 +186,51 @@ al proyecto.
 
 ## Estado del proyecto
 
-Módulos 1 y 2 — Desarrollo técnico y documentación.
+Módulos 1, 2 y 3 — Desarrollo técnico, documentación y catálogo implementado.
 
 ### Implementado
 
-- Entorno inicial de desarrollo.
-- Configuración de TypeScript y Vitest.
+- Entorno inicial de desarrollo y configuración estricta de TypeScript.
 - Función de cálculo del total del carrito.
-- Instrucciones para asistentes de IA.
-- Tres Agent Skills reutilizables.
+- Instrucciones para asistentes de IA y tres Agent Skills reutilizables.
+- Esquema PostgreSQL y datos de demostración del catálogo.
+- API REST `GET /api/productos` mediante Express por capas.
+- Catálogo React con Redux Toolkit, estados asíncronos y paginación.
+- Tarjetas de productos con disponibilidad, stock y formato monetario ARS.
+- Prueba deliberada y reversible de un error funcional.
 
-### Verificado en M1
+### Verificado
+
+M1:
 
 - 18 pruebas automatizadas aprobadas.
 - Comprobación de TypeScript sin errores.
 - Comparación y revisión de GitHub Copilot y Cursor.
 
-### Diseñado en M2
+M2:
 
-- Modelo relacional de PostgreSQL.
-- Contrato REST de la API de pedidos.
-- Arquitectura del backend Express.
-- Validaciones y manejo de errores.
-- Estrategia de pruebas unitarias y de integración.
+- Modelo relacional de PostgreSQL diseñado.
+- Contrato REST de pedidos diseñado.
+- Arquitectura Express y estrategia de pruebas documentadas.
 
-### Pendiente
+M3:
 
-- Implementación del backend.
-- Implementación de la interfaz frontend.
-- Integración con PostgreSQL.
-- Autenticación y autorización.
-- Automatización de pruebas y CI/CD.
+- 59 pruebas backend ordinarias aprobadas en 3 archivos.
+- 10 pruebas backend de integración aprobadas contra PostgreSQL real en 1 archivo.
+- 100 pruebas frontend aprobadas en 8 archivos.
+- 169 pruebas aprobadas en 12 archivos durante la verificación completa registrada de M3.14.
+- TypeScript correcto y build del frontend/backend correcto según las evidencias registradas.
+- Visualización puntual en navegador con 20 productos, precios ARS y productos agotados.
 
-Las funcionalidades diseñadas durante M2 todavía no
-han sido implementadas ni verificadas mediante pruebas
-de integración.
+Estas cifras corresponden a verificaciones históricas documentadas, no a una nueva ejecución realizada al actualizar el README.
+
+### Limitaciones actuales
+
+- La lista de cooperativas es temporal y estática.
+- No están implementados autenticación, autorización, pedidos ni administración completa de productos.
+- La integración requiere PostgreSQL local y configuración `.env.test` válida fuera del control de versiones.
+- Pendiente una batería manual completa de navegación, dispositivos móviles y recuperación de conexión.
+- Pendiente implementar caché, persistencia del catálogo y automatización completa de CI/CD.
 
 El estado de las entregas académicas y calificaciones
 se gestiona mediante la plataforma de Alkemy.
