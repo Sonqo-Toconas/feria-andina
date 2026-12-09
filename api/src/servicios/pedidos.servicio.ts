@@ -120,7 +120,6 @@ export function crearServicioPedidos(
 
         const pedidosConfirmados: PedidoConfirmadoDto[] = [];
         const operacionesPendientes: Array<{
-          pedidoId: number;
           cooperativaId: number;
           lineas: Array<{ productoId: number; cantidad: number }>;
         }> = [];
@@ -184,7 +183,6 @@ export function crearServicioPedidos(
           });
 
           operacionesPendientes.push({
-            pedidoId: pedido.id,
             cooperativaId,
             lineas: solicitadosDeCooperativa.map((solicitado) => ({
               productoId: solicitado.productoId,
