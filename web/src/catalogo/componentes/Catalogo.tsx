@@ -20,13 +20,8 @@ export default function Catalogo({ cooperativas }: CatalogoProps) {
   const [pagina, setPagina] = useState(1);
   const [intento, setIntento] = useState(0);
 
-  const cooperativaIdVigente = cooperativas.some(
-    (cooperativa) => cooperativa.id === cooperativaId,
-  )
-    ? cooperativaId
-    : cooperativas[0]?.id ?? null;
   const cooperativaSeleccionada = cooperativas.find(
-    (cooperativa) => cooperativa.id === cooperativaIdVigente,
+    (cooperativa) => cooperativa.id === cooperativaId,
   );
   const cooperativaSeleccionadaId = cooperativaSeleccionada?.id;
   const consultaVigente =
@@ -41,6 +36,17 @@ export default function Catalogo({ cooperativas }: CatalogoProps) {
       estadoCatalogo.estado === "cargando");
   const productos = consultaVigente ? estadoCatalogo.productos : [];
   const estadoVisible = consultaVigente ? estadoCatalogo.estado : "inicial";
+
+  useEffect(() => {
+    if (
+      cooperativas.length > 0 &&
+      !cooperativas.some((cooperativa) => cooperativa.id === cooperativaId)
+    ) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Sincroniza selección y página si cambian las opciones.
+      setCooperativaId(cooperativas[0].id);
+      setPagina(1);
+    }
+  }, [cooperativas, cooperativaId]);
 
   useEffect(() => {
     if (cooperativaSeleccionadaId === undefined) {

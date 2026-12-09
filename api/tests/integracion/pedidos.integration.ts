@@ -250,6 +250,7 @@ async function ejecutarTransaccionPrueba<T>(
   let errorPrincipal: unknown;
   let hayErrorPrincipal = false;
   let errorRollbackSecundario: unknown;
+  let hayErrorRollbackSecundario = false;
   let resultado: T | undefined;
 
   try {
@@ -275,10 +276,12 @@ async function ejecutarTransaccionPrueba<T>(
           if (rollback.command !== "ROLLBACK") {
             liberarCliente = false;
             errorRollbackSecundario = new Error("La transacción de prueba no finalizó con ROLLBACK.");
+            hayErrorRollbackSecundario = true;
           }
         } catch (errorRollback) {
           liberarCliente = false;
           errorRollbackSecundario = errorRollback;
+          hayErrorRollbackSecundario = true;
         }
       }
     } finally {
@@ -286,12 +289,12 @@ async function ejecutarTransaccionPrueba<T>(
     }
   }
   if (hayErrorPrincipal) {
-    if (errorRollbackSecundario !== undefined) {
+    if (hayErrorRollbackSecundario) {
       console.error("Falló el ROLLBACK secundario de una transacción de prueba.", errorRollbackSecundario);
     }
     throw errorPrincipal;
   }
-  if (errorRollbackSecundario !== undefined) {
+  if (hayErrorRollbackSecundario) {
     throw errorRollbackSecundario;
   }
   return resultado as T;
