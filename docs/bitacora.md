@@ -158,3 +158,94 @@ de errores.
 Es necesario realizar pruebas independientes,
 analizar casos borde y revisar críticamente el
 código antes de incorporarlo al proyecto.
+
+---
+
+## Registro 004 — Prompt Engineering y diseño de la API
+
+- Fecha: 08/12/2026 al 09/12/2026.
+- Módulo: M2 — Prompt Engineering para Desarrollo.
+- Herramientas: GitHub Copilot Chat y ChatGPT.
+
+### Objetivo
+
+Diseñar la arquitectura y el contrato de la API de pedidos
+mediante prompts estructurados, reutilizables y encadenados.
+
+### Actividades realizadas
+
+- Actualización del stack tecnológico.
+- Creación de tres Agent Skills reutilizables.
+- Diseño del modelo relacional.
+- Diseño del contrato REST.
+- Diseño de la arquitectura Express.
+- Definición de validaciones y manejo de errores.
+- Revisión crítica de las respuestas generadas.
+- Consolidación de la documentación técnica.
+
+### Decisiones técnicas
+
+- Adoptar PostgreSQL y CSS Modules para mantener
+  coherencia con los contenidos del curso.
+- Mantener una arquitectura backend por capas.
+- Utilizar transacciones para confirmar pedidos.
+- Descontar el stock al confirmar.
+- Conservar los precios históricos.
+- Utilizar aritmética decimal exacta.
+- Mantener una cooperativa por pedido.
+- Centralizar las validaciones y el manejo de errores.
+
+### Resultados
+
+- Tres Agent Skills redactadas.
+- Cuatro prompts principales.
+- Dos prompts de refinamiento.
+- Cuatro entidades relacionales diseñadas.
+- Cuatro endpoints REST definidos.
+- Estrategia de pruebas establecida.
+
+### Participación humana
+
+Se indicó expresamente que el proyecto debía priorizar
+las tecnologías presentadas en el curso.
+
+Se realizaron revisiones sucesivas de las propuestas
+de Copilot con asistencia de ChatGPT.
+
+Las decisiones finales y la aceptación de las propuestas
+corresponden al desarrollador.
+
+### Dificultades encontradas
+
+Copilot informó limitaciones para consultar directamente
+los archivos del repositorio.
+
+Se proporcionó contexto explícito mediante los prompts y
+se mantuvieron las decisiones anteriores en la conversación.
+
+### Estado técnico
+
+El módulo se concentró en el diseño de la API.
+
+No se implementaron todavía los endpoints, las migraciones
+ni las operaciones transaccionales del backend.
+
+Las pruebas propuestas para M2 no han sido ejecutadas.
+
+### Evidencias
+
+- [Biblioteca de prompts](prompts.md)
+- [Diseño de la API de pedidos](api-pedidos.md)
+- [Bitácora detallada de M2](bitacora-m2.md)
+- [Arquitectura del sistema](architecture.md)
+
+### Aprendizajes
+
+Los prompts estructurados y encadenados permiten
+desarrollar propuestas de manera incremental.
+
+La revisión de cada respuesta ayuda a detectar
+inconsistencias antes de implementar el código.
+
+Las skills reutilizables permiten mantener criterios
+uniformes durante el desarrollo asistido por IA.

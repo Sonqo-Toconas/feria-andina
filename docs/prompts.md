@@ -85,3 +85,56 @@ detectado durante el Módulo 1.
 Las skills establecen procedimientos reutilizables,
 manteniendo la supervisión humana y la verificación
 de los resultados generados por los asistentes.
+
+---
+
+## M2 — Cadena incremental de prompts
+
+- Módulo: Prompt Engineering para Desarrollo.
+- Herramienta principal: GitHub Copilot Chat.
+- Herramienta de revisión: ChatGPT.
+- Objetivo: diseñar la API REST de pedidos antes de
+  comenzar su implementación.
+
+### Registro de prompts
+
+| ID | Prompt | Objetivo |
+|---|---|---|
+| P002 | Modelo de datos | Diseñar entidades, atributos y relaciones. |
+| P002.1 | Refinamiento del modelo | Mejorar integridad, precisión y control de stock. |
+| P003 | Contrato REST | Definir endpoints, solicitudes y respuestas. |
+| P003.1 | Refinamiento del contrato | Corregir ejemplos, paginación y errores. |
+| P004 | Arquitectura Express | Definir capas, responsabilidades y transacciones. |
+| P005 | Validaciones y errores | Consolidar reglas, errores y pruebas previstas. |
+
+### Metodología
+
+Cada respuesta se revisó antes de avanzar al paso
+siguiente.
+
+Se solicitaron refinamientos cuando se identificaron
+inconsistencias o aspectos que requerían mayor precisión.
+
+Las decisiones y restricciones de los pasos anteriores
+se incorporaron progresivamente como contexto de los
+siguientes prompts.
+
+### Resultados
+
+- Cuatro prompts principales.
+- Dos prompts de refinamiento.
+- Seis respuestas revisadas.
+- Cuatro entidades relacionales.
+- Cuatro endpoints REST diseñados.
+- Arquitectura backend por capas.
+- Catálogo de validaciones y errores.
+- Estrategia de pruebas unitarias y de integración.
+
+### Documentación y evidencias
+
+Los prompts completos, las revisiones críticas y las
+decisiones técnicas se encuentran registrados en:
+
+- [Bitácora del Módulo 2](bitacora-m2.md)
+- [Diseño de la API de pedidos](api-pedidos.md)
+- [Arquitectura del sistema](architecture.md)
