@@ -1,0 +1,73 @@
+.aplicacion {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.contenedor {
+  width: min(100% - 2rem, 68rem);
+  margin-inline: auto;
+}
+
+.encabezado {
+  padding-block: 2rem;
+  border-bottom: 1px solid var(--color-borde);
+  background-color: var(--color-superficie);
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.descripcion {
+  max-width: 42rem;
+  margin: 0.75rem 0 0;
+  color: var(--color-texto-secundario);
+  line-height: 1.6;
+}
+
+.contenido {
+  width: min(100% - 2rem, 68rem);
+  flex: 1;
+  margin-inline: auto;
+  padding-block: 2.5rem;
+}
+
+.seccion {
+  max-width: 48rem;
+}
+
+.subtitulo {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.estado {
+  margin: 1rem 0 0;
+  color: var(--color-texto-secundario);
+  line-height: 1.6;
+}
+
+.pie {
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--color-borde);
+  color: var(--color-texto-secundario);
+}
+
+.pie p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+@media (min-width: 48rem) {
+  .encabezado {
+    padding-block: 2.5rem;
+  }
+
+  .contenido {
+    padding-block: 3.5rem;
+  }
+}
