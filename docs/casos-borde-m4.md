@@ -50,3 +50,7 @@ Resultados reales de esta ejecución, desde `api/`:
 - La integración PostgreSQL se ejecutó en M4.8; esta actualización documental no la repitió.
 
 Durante M4.3 se aplicaron las migraciones 001 y 002 y se verificó estructuralmente el esquema en las bases de desarrollo y pruebas. Esa actividad no fue la ejecución de las comprobaciones manuales originalmente descritas. En M4.8, seis pruebas automatizadas de integración verificaron los casos de restricción enumerados en [Integración de pedidos](integracion-pedidos.md); no se afirma que se hayan ejecutado las comprobaciones manuales originales.
+
+## Confirmación del desarrollador — 9 de diciembre de 2026
+
+El desarrollador confirmó expresamente las decisiones de selección, ajuste, incorporación y posposición de casos borde documentadas en M4.6. Esta confirmación valida las decisiones registradas; no modifica sus fundamentos técnicos, la cobertura atribuida ni los resultados históricos de pruebas.
