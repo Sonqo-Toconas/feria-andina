@@ -9,6 +9,7 @@
     "build": "tsc --project tsconfig.build.json",
     "start": "node --env-file=.env dist/server.js",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integracion.config.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit"
@@ -25,6 +26,7 @@
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "5.1.2",
     "supertest": "^7.3.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
