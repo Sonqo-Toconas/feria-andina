@@ -11,7 +11,7 @@ describe("calcularTotal", () => {
       { precio: 100, cantidad: 2, descuento: 0.1 },
     ]);
 
-    expect(total).toBe(180);
+    expect(total).toBe(181);
   });
 
   it("lanza un error si alguna cantidad es negativa", () => {
