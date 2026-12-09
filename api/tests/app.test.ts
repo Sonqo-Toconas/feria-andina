@@ -1,9 +1,14 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { crearApp } from "../src/app.js";
+import type { RepositorioProductos } from "../src/tipos/productos.js";
 
 describe("aplicación Express", () => {
-  const app = crearApp();
+  const repositorioProductos: RepositorioProductos = {
+    existeCooperativa: async () => false,
+    listarActivos: async () => [],
+  };
+  const app = crearApp(repositorioProductos);
 
   it("responde al health check HTTP", async () => {
     const respuesta = await request(app).get("/api/health");

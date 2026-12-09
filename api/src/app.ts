@@ -1,4 +1,6 @@
 import express, { type ErrorRequestHandler } from "express";
+import { crearRutasProductos } from "./rutas/productos.rutas.js";
+import type { RepositorioProductos } from "./tipos/productos.js";
 
 function esErrorDeTipo(error: unknown, tipoEsperado: string): boolean {
   if (typeof error !== "object" || error === null || !("type" in error)) {
@@ -8,8 +10,8 @@ function esErrorDeTipo(error: unknown, tipoEsperado: string): boolean {
   return typeof error.type === "string" && error.type === tipoEsperado;
 }
 
-/** Construye una aplicación HTTP sin iniciar el servidor ni conectar a PostgreSQL. */
-export function crearApp() {
+/** Construye una aplicación HTTP sin iniciar el servidor ni crear conexiones a PostgreSQL. */
+export function crearApp(repositorioProductos: RepositorioProductos) {
   const app = express();
 
   app.disable("x-powered-by");
@@ -18,6 +20,8 @@ export function crearApp() {
   app.get("/api/health", (_solicitud, respuesta) => {
     respuesta.status(200).json({ status: "ok" });
   });
+
+  app.use("/api", crearRutasProductos(repositorioProductos));
 
   app.use((_solicitud, respuesta) => {
     respuesta.status(404).json({ error: "Ruta no encontrada" });

@@ -10,6 +10,7 @@
     "start": "node --env-file=.env dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:integration": "vitest run --config vitest.integracion.config.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit"
   },
   "keywords": [],
