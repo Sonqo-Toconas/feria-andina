@@ -2,18 +2,70 @@
 
 ## Objetivo
 
-Esta etapa establece la infraestructura HTTP y PostgreSQL del backend: configuración validada, creación explícita del pool, aplicación Express comprobable, entry point del servidor y verificaciones automatizadas. Implementa la consulta paginada del catálogo mediante `GET /api/productos`; la creación, edición y eliminación de productos aún no están implementadas.
+Esta etapa establece la infraestructura HTTP y PostgreSQL del backend: configuración validada, creación explícita del pool, aplicación Express comprobable, entry point del servidor y verificaciones automatizadas. Incluye la consulta paginada del catálogo mediante `GET /api/productos` y, desde P018, la confirmación HTTP de pedidos mediante `POST /api/pedidos`. No implementa otros endpoints de pedidos ni autenticación real.
 
 ## Arquitectura inicial
 
 - `api/src/config/entorno.ts` valida y transforma la configuración sin leer el entorno durante la importación.
 - `api/src/config/baseDatos.ts` crea el pool PostgreSQL, comprueba la conexión mediante `SELECT 1` y permite cerrarlo ordenadamente.
-- `api/src/app.ts` construye Express sin abrir el puerto ni crear conexiones; recibe explícitamente el repositorio de productos.
-- `api/src/server.ts` coordina configuración, verificación de PostgreSQL, construcción de dependencias con el pool compartido, escucha HTTP y cierre ante señales del sistema.
+- `api/src/app.ts` construye Express sin abrir el puerto ni crear conexiones; recibe el repositorio de productos y, para pedidos, el servicio y el resolvedor de identidad como dependencias explícitas.
+- `api/src/server.ts` coordina configuración, verificación de PostgreSQL, construcción de dependencias con un pool compartido, escucha HTTP y cierre ante señales del sistema. El repositorio/servicio de pedidos reutiliza el pool del catálogo.
 - `api/src/rutas/`, `api/src/controladores/`, `api/src/servicios/` y `api/src/repositorios/` separan el endpoint de catálogo por responsabilidad.
 - `api/tests/` contiene pruebas de configuración y HTTP que no necesitan PostgreSQL.
 
 Las importaciones de la aplicación y los módulos de configuración no inician procesos ni conexiones. El servidor solo inicia cuando `server.js` se ejecuta directamente.
+
+## Confirmación de pedidos
+
+### `POST /api/pedidos`
+
+Recibe un carrito JSON y delega toda validación de negocio, cálculo monetario y transacción a `ServicioPedidos.confirmarCarrito`. Devuelve `201` solo tras finalizar correctamente el servicio.
+
+```json
+{
+  "productos": [
+    { "productoId": 18, "cantidad": 2 }
+  ]
+}
+```
+
+La respuesta se envuelve bajo `data.pedidos`; los importes siguen siendo cadenas decimales:
+
+```json
+{
+  "data": {
+    "pedidos": [
+      {
+        "id": 101,
+        "compradorId": 31,
+        "cooperativaId": 4,
+        "estado": "recibido",
+        "confirmadoEn": "2026-12-09T12:00:00.000Z",
+        "preparadoEn": null,
+        "entregadoEn": null,
+        "moneda": "ARS",
+        "lineas": [
+          {
+            "productoId": 18,
+            "cantidad": 2,
+            "precioUnitario": "62000.00",
+            "subtotal": "124000.00"
+          }
+        ],
+        "total": "124000.00"
+      }
+    ]
+  }
+}
+```
+
+La llamada a `crearApp(repositorioProductos)` sigue siendo válida para las pruebas existentes del catálogo. La configuración opcional de pedidos agrega `ServicioPedidos` y `ResolverIdentidadAutenticada`, una función confiable inyectada desde el servidor. La identidad no se deriva de datos del cliente. El orden es: resolver identidad, validar ID y rol, autorizar comprador, validar Content-Type, parser JSON de 32 KiB, rechazo de body vacío, controlador y manejador de errores de pedidos. El router se monta antes del parser global para que una petición no autenticada reciba `401` incluso si el JSON está malformado.
+
+El servidor real usa por ahora un resolvedor que devuelve identidad ausente. Por tanto, todos los `POST /api/pedidos` al servidor responden `401 NO_AUTENTICADO` hasta que se incorpore autenticación real. No se aceptan `compradorId` en body/query ni cabeceras arbitrarias; no hay login, JWT, sesión ni usuario demo autenticado. Los éxitos HTTP se verifican solo en las pruebas mediante identidades inyectadas. Esto no significa que los compradores puedan hacer pedidos desde el frontend.
+
+Errores del endpoint según [API de pedidos](api-pedidos.md): `400 SOLICITUD_INVALIDA` y `PRODUCTO_DUPLICADO`; `401 NO_AUTENTICADO`; `403 ROL_NO_AUTORIZADO`; `404 PRODUCTO_NO_ENCONTRADO`; `409 PRODUCTO_NO_DISPONIBLE`, `STOCK_INSUFICIENTE` y `CONFLICTO_CONCURRENTE`; `413 CUERPO_DEMASIADO_GRANDE`; `415 TIPO_CONTENIDO_NO_ADMITIDO`; `500 ERROR_INTERNO`. La forma de error es `{ "error": { "code": "...", "message": "...", "details": [] } }`. Los errores de catálogo conservan su formato anterior `{ "error": "..." }`.
+
+Las pruebas nuevas de `tests/pedidos.http.test.ts` son ordinarias, usan Supertest/Vitest y dobles tipados, y no se conectan a PostgreSQL. Resultados reales de P018 desde `api/`: `npm.cmd run typecheck` aprobado, `npm.cmd run build` aprobado y `npm.cmd test` con 127 pruebas aprobadas en 8 archivos (24 HTTP nuevas). No se ejecutó `npm.cmd run test:integration` ni se utilizó una base real. La integración transaccional con PostgreSQL, autenticación real, GET/PATCH de pedidos e idempotencia quedan pendientes.
 
 ## Variables de entorno
 
@@ -86,7 +138,7 @@ Este endpoint no consulta PostgreSQL y no representa una comprobación de dispon
 
 ## Manejo de errores HTTP
 
-Las respuestas de error mantienen el formato `{ "error": "..." }` y no exponen detalles internos:
+Los endpoints existentes del catálogo conservan el formato `{ "error": "..." }`; pedidos usa el contrato independiente `{ "error": { "code": "...", "message": "...", "details": [] }`. Ninguno expone detalles internos:
 
 - `400`: JSON malformado.
 - `413`: cuerpo de solicitud que supera 32 KiB.
@@ -100,7 +152,7 @@ Las respuestas de error mantienen el formato `{ "error": "..." }` y no exponen d
 
 Verificación ejecutada desde `api/`: `npm.cmd run typecheck` y `npm.cmd run build` finalizaron correctamente; `npm.cmd test` aprobó **59 pruebas en 3 archivos**. `npm.cmd run test:integration` aprobó **10 pruebas en 1 archivo** contra PostgreSQL real. Las pruebas ordinarias permanecen independientes de PostgreSQL.
 
-- No se implementan creación, edición ni eliminación de productos, autenticación ni pedidos.
+- No se implementan creación, edición ni eliminación de productos, autenticación real ni otros endpoints de pedidos.
 - No se ejecutan migraciones ni seeds automáticamente.
 - El health check informa únicamente el estado de la aplicación HTTP.
 - El listado de productos tiene errores específicos documentados; otros endpoints pendientes deberán definir sus contratos de error.

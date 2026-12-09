@@ -1,8 +1,82 @@
 # Implementación del servicio transaccional de pedidos
 
+## P018 — Endpoint HTTP de confirmación
+
+P018 conecta `POST /api/pedidos` con el servicio transaccional aprobado, sin modificarlo. La respuesta exitosa tiene status `201` y la forma `{ "data": { "pedidos": [...] } }`. Los importes se conservan como strings decimales; el servicio agrupa el carrito y puede devolver un pedido por cooperativa.
+
+Solicitud de ejemplo:
+
+```json
+{
+	"productos": [
+		{ "productoId": 18, "cantidad": 2 },
+		{ "productoId": 27, "cantidad": 1 }
+	]
+}
+```
+
+Respuesta abreviada; cada elemento incluye los campos completos de `PedidoConfirmadoDto`:
+
+```json
+{
+	"data": {
+		"pedidos": [
+			{
+				"id": 101,
+				"compradorId": 31,
+				"cooperativaId": 4,
+				"estado": "recibido",
+				"confirmadoEn": "2026-12-09T12:00:00.000Z",
+				"preparadoEn": null,
+				"entregadoEn": null,
+				"moneda": "ARS",
+				"lineas": [
+					{
+						"productoId": 18,
+						"cantidad": 2,
+						"precioUnitario": "62000.00",
+						"subtotal": "124000.00"
+					}
+				],
+				"total": "124000.00"
+			}
+		]
+	}
+}
+```
+
+`crearApp(repositorioProductos, dependenciasPedidos)` recibe explícitamente `ServicioPedidos` y un resolvedor de identidad confiable. La segunda dependencia conserva compatibilidad con las llamadas existentes a `crearApp(repositorioProductos)`. `server.ts` construye el repositorio y servicio de pedidos reutilizando el mismo pool PostgreSQL del catálogo; no crea un pool adicional. La aplicación no abre conexiones ni escucha puertos al importarse.
+
+Orden HTTP para `POST /api/pedidos`: resolver identidad; validar identidad y rol; autorizar `comprador`; validar `Content-Type`; parsear JSON con límite de 32768 bytes; rechazar body vacío; invocar controlador; adaptar errores de pedidos. El router se monta antes de `express.json` global, por lo que JSON malformado anónimo responde `401` y un rol cooperativa responde `403` sin parsear el body. `application/json; charset=utf-8` se admite.
+
+Mientras no exista autenticación real, el servidor inyecta un resolvedor que devuelve ausencia de identidad: todos los POST reales responden `401 NO_AUTENTICADO`. No se aceptan IDs desde body, query o cabeceras, ni se autentica al comprador demo. Las identidades válidas o no autorizadas se inyectan solo en las pruebas HTTP. Estas pruebas no habilitan pedidos desde el frontend.
+
+Errores conforme a la sección 6.3 de [API de pedidos](api-pedidos.md):
+
+| HTTP | Código |
+|---|---|
+| 400 | `SOLICITUD_INVALIDA`, `PRODUCTO_DUPLICADO` |
+| 401 | `NO_AUTENTICADO` |
+| 403 | `ROL_NO_AUTORIZADO` |
+| 404 | `PRODUCTO_NO_ENCONTRADO` |
+| 409 | `PRODUCTO_NO_DISPONIBLE`, `STOCK_INSUFICIENTE`, `CONFLICTO_CONCURRENTE` |
+| 413 | `CUERPO_DEMASIADO_GRANDE` |
+| 415 | `TIPO_CONTENIDO_NO_ADMITIDO` |
+| 500 | `ERROR_INTERNO` |
+
+Los errores siguen `{ "error": { "code": "...", "message": "...", "details": [] } }` con los mensajes exactos del contrato. `productoId` solo se incluye para errores que lo permiten; errores desconocidos, del parser o del driver no exponen detalles internos. Si los headers ya se enviaron, el manejador delega el error.
+
+Pruebas ordinarias con Vitest y Supertest, usando servicios y repositorios dobles tipados; no conectan a PostgreSQL. Desde `api/`, resultados reales de P018:
+
+- `npm.cmd run typecheck`: aprobado.
+- `npm.cmd run build`: aprobado.
+- `npm.cmd test`: 127 pruebas aprobadas en 8 archivos, incluidas 24 pruebas HTTP nuevas.
+
+No se ejecutó `npm.cmd run test:integration`; no se accedió a PostgreSQL. La suite HTTP valida la integración Express-servicio con dobles, no la atomicidad/concurrencia real ni el despliegue. La autenticación, las rutas GET/PATCH de pedidos, la idempotencia persistente y la integración del frontend siguen fuera de alcance.
+
 ## Alcance
 
-Esta implementación prepara la confirmación atómica de un carrito. No crea rutas HTTP, controladores ni autenticación completa. El servicio recibe una identidad que debe provenir del contexto autenticado confiable; no la obtiene del body, query ni de cabeceras HTTP arbitrarias, y no incorpora autenticación ficticia. No modifica el frontend, las migraciones, los seeds ni la infraestructura existente.
+El servicio transaccional implementado en P017 prepara la confirmación atómica de un carrito. En esa etapa no se crearon rutas HTTP, controladores ni autenticación completa. El servicio recibe una identidad que debe provenir del contexto autenticado confiable; no la obtiene del body, query ni de cabeceras HTTP arbitrarias, y no incorpora autenticación ficticia. P018 agrega únicamente la capa HTTP descrita arriba, sin modificar este servicio, el frontend, las migraciones ni los seeds.
 
 ## Archivos y responsabilidades
 
@@ -108,8 +182,8 @@ Se registran para evaluación posterior durante M4, sin refactorización general
 
 ## Limitaciones
 
-- Todavía no existe un endpoint HTTP operativo de pedidos.
-- La autenticación completa y la integración del contexto autenticado desde middleware permanecen pendientes.
+- P017 no incluía endpoints HTTP; P018 incorpora únicamente `POST /api/pedidos`.
+- La autenticación real permanece pendiente; mientras tanto, el servidor resuelve identidad ausente y responde `401`.
 - No existe idempotencia persistente para el futuro `POST`.
 - Las pruebas de esta actividad usan dobles tipados; no demuestran rollback real, bloqueo concurrente ni el resultado de una conexión perdida durante `COMMIT` en PostgreSQL.
 - La prueba de bloqueos, la recuperación ante carreras reales y el comportamiento del commit incierto requieren pruebas de integración posteriores contra PostgreSQL. No se conectó a una base real en P017.1.
