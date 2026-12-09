@@ -2,9 +2,9 @@
 
 ## Objetivo
 
-La migración `002_pedidos.sql` completa el modelo relacional de pedidos diseñado en M2 y prepara la persistencia para la futura implementación de `POST /api/pedidos`. Crea `pedidos` y `detalle_pedido` dentro de una transacción.
+La migración `002_pedidos.sql` completa el modelo relacional de pedidos diseñado en M2 y respalda la persistencia de `POST /api/pedidos`. Crea `pedidos` y `detalle_pedido` dentro de una transacción.
 
-Esta migración **no es idempotente** y requiere que `001_catalogo.sql` se haya aplicado previamente. No crea datos de demostración. No se ejecutó al preparar esta documentación; la validez de ejecución en PostgreSQL queda pendiente hasta que el responsable del proyecto aplique la migración.
+Esta migración **no es idempotente** y requiere que `001_catalogo.sql` se haya aplicado previamente. No crea datos de demostración. Durante M4.3 se aplicó y el esquema se verificó estructuralmente en las bases de desarrollo y pruebas. La ejecución M4.8 usó la base de pruebas ya inicializada; no volvió a ejecutar las migraciones ni probó su aplicación desde cero.
 
 ## Tablas y campos
 
@@ -121,7 +121,7 @@ Esta etapa no incorpora triggers, procedimientos almacenados ni autenticación.
 
 ## Aplicación manual
 
-Los comandos siguientes son instrucciones para aplicación futura; no fueron ejecutados durante esta tarea. Ejecutarlos desde la raíz del repositorio con `psql` disponible. `-W` solicita la contraseña de forma interactiva; no escribirla en el comando ni guardarla en este documento. No aplicar el seed del catálogo de nuevo.
+Los comandos siguientes documentan la aplicación manual de la migración; no se ejecutaron como parte de M4.8. Ejecutarlos desde la raíz del repositorio con `psql` disponible. `-W` solicita la contraseña de forma interactiva; no escribirla en el comando ni guardarla en este documento. No aplicar el seed del catálogo de nuevo.
 
 Desarrollo, después de haber aplicado `001_catalogo.sql` a `feria_andina`:
 
@@ -200,7 +200,13 @@ Probar cada inserción/actualización inválida de forma aislada en una base de 
 
 ## Riesgos y limitaciones
 
-- La aplicación real en PostgreSQL no se ha validado; queda pendiente hasta que el responsable del proyecto aplique la migración y ejecute las pruebas de integración correspondientes.
+### Verificación automatizada M4.8
+
+La evidencia `docs/evidencias/m4/resultado-integracion.txt` registra seis pruebas automatizadas de restricciones PostgreSQL, aprobadas dentro de las 22 pruebas de pedidos: se insertó un pedido/detalle válido y se revirtió la transacción; se rechazó cantidad cero por `detalle_pedido_cantidad_positiva_ck`; se aceptó precio cero; se rechazó la FK compuesta cuando pedido y producto pertenecían a cooperativas distintas; se rechazó un estado `recibido` con fecha de preparación por `pedidos_fechas_estado_coherentes_ck`; y se rechazó stock negativo por `productos_stock_no_negativo`. Las pruebas se ejecutaron con transacciones aisladas y sus cambios se revirtieron.
+
+Esto es distinto de la verificación estructural de M4.3, que comprobó el esquema después de aplicar las migraciones, y de las comprobaciones manuales originalmente enumeradas en este documento. No se afirma que esas comprobaciones manuales se hayan ejecutado. M4.8 tampoco volvió a ejecutar las migraciones.
+
+- La ejecución M4.8 verificó casos seleccionados contra PostgreSQL en la base de pruebas ya migrada; no constituye una prueba de migración desde cero ni cubre todas las restricciones enumeradas aquí.
 - Esta migración presupone que los objetos y restricciones de `001_catalogo.sql` están presentes y son compatibles.
 - No se garantiza aquí la existencia de al menos una línea por pedido, los roles, las transiciones históricas, autorización, atomicidad del carrito, concurrencia de stock ni inmutabilidad posterior a la confirmación; son responsabilidades del backend en esta etapa.
 - La migración no incluye mecanismo de seguimiento ni reversión automatizada.

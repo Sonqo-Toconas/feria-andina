@@ -104,7 +104,7 @@ Resultados reales de esta ejecución desde `api/`:
 
 Se incorporaron pruebas unitarias identificadas para stock cero/exacto/excedido, insuficiencia en carritos de una y varias cooperativas, respuesta parcial, producto inactivo, precio cero, duplicados, consumo parcial y cantidades negativas/decimales. Se reforzaron las comprobaciones del pedido exacto y del carrito multicooperativa. Estas pruebas observan llamadas a dobles y secuencia transaccional; no demuestran rollback ni persistencia en PostgreSQL. No se ejecutó la suite de integración ni se conectó a PostgreSQL durante P020.
 
-Durante M4.3, las migraciones 001 y 002 ya fueron aplicadas y verificadas estructuralmente en desarrollo y pruebas. Esa verificación no afirma que se hayan ejecutado las cinco pruebas manuales específicas de restricciones documentadas para el esquema; estas permanecen pendientes.
+Durante M4.3, las migraciones 001 y 002 fueron aplicadas y el esquema se verificó estructuralmente en desarrollo y pruebas. Esto no significa que se ejecutaran las comprobaciones manuales originalmente documentadas. En M4.8, seis pruebas automatizadas de integración verificaron restricciones seleccionadas de pedido, detalle y stock; no se presentan como ejecución de aquellas comprobaciones manuales.
 
 ## Alcance
 
@@ -212,11 +212,25 @@ Se registran para evaluación posterior durante M4, sin refactorización general
 - La propiedad `pedidoId` se guarda en `operacionesPendientes`, pero no se consulta al procesarlas.
 - `confirmarCarrito` concentra validación de reglas, coordinación transaccional, agrupación, persistencia y construcción del DTO; evaluar si su responsabilidad es excesiva.
 
+## P021 — integración PostgreSQL implementada
+
+Se creó `api/tests/integracion/pedidos.integration.ts` para comprobar pedidos reales, persistencia, rollback, restricciones y concurrencia. La configuración usa exclusivamente `api/.env.test`, valida identidad efectiva y tablas, crea fixtures únicas y limpia solo IDs registrados. Vitest incluye catálogo y pedidos secuencialmente en `api/vitest.integracion.config.ts`.
+
+La suite implementa I01–I16 y las garantías SQL requeridas. P021.2 añade señales explícitas para los PID, aislamiento por transacción, espera del fin real de `confirmarCarrito`, pool propio con límites declarativos, limpieza por IDs y transacciones de restricciones con liberación segura. I13 exige exclusivamente HTTP 500 `ERROR_INTERNO`; I14-I16 decoran repositorios reales y usan `pg_blocking_pids`.
+
+## Verificación M4.8 — 9 de diciembre de 2026
+
+La evidencia `docs/evidencias/m4/resultado-integracion.txt` registra TypeScript y compilación correctos; `npm.cmd test` aprobó **138 pruebas en 8 archivos**. La integración PostgreSQL terminó con código 0: **22 pruebas de pedidos y 10 de catálogo, 32 en 2 archivos**, en 2,36 segundos. Se verificaron I01–I16 y seis pruebas automatizadas de restricciones, con la base `feria_andina_test` y el usuario `feria_test`. Los conteos antes y después no cambiaron: 3 usuarios, 31 productos, 0 pedidos y 0 filas en `detalle_pedido`. Esta actualización documental se basa en esa evidencia y no vuelve a ejecutar la integración.
+
+La autenticación real sigue pendiente; los éxitos de pedidos se prueban con identidades inyectadas por fixtures. No existe idempotencia persistente. CB19 conserva su posposición: no se simuló pérdida real de comunicación durante `COMMIT`. Supertest gestiona un servidor HTTP temporal; no es necesario iniciar manualmente el servidor de Feria Andina. La arquitectura y el procedimiento están documentados en [integración de pedidos](integracion-pedidos.md).
+
 ## Limitaciones
 
 - P017 no incluía endpoints HTTP; P018 incorpora únicamente `POST /api/pedidos`.
 - La autenticación real permanece pendiente; mientras tanto, el servidor resuelve identidad ausente y responde `401`.
 - No existe idempotencia persistente para el futuro `POST`.
 - Las pruebas de esta actividad usan dobles tipados; no demuestran rollback real, bloqueo concurrente ni el resultado de una conexión perdida durante `COMMIT` en PostgreSQL.
+- Las pruebas ordinarias de esta actividad usan dobles tipados; la suite de integración M4.8 verificó rollback y bloqueos concurrentes contra la base de pruebas, pero no el resultado de una conexión perdida durante `COMMIT`.
 - La prueba de bloqueos, la recuperación ante carreras reales y el comportamiento del commit incierto requieren pruebas de integración posteriores contra PostgreSQL. No se conectó a una base real en P017.1.
+- La ejecución M4.8 valida el dataset y la versión de PostgreSQL disponibles en esa ocasión; no prueba migraciones desde cero ni otros motores/versiones.
 - No se modificaron las migraciones ni se crearon datos adicionales.
