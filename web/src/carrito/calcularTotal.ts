@@ -16,5 +16,8 @@ export function calcularTotal(items: ItemCarrito[]): number {
     total += item.precio * item.cantidad * (1 - descuento);
   }
 
-  return Math.round(total * 100) / 100;
+  // Compensar pequeños errores de representación decimal.
+  const tolerancia = Number.EPSILON * Math.max(1, Math.abs(total));
+
+  return Math.round((total + tolerancia) * 100) / 100;
 }
