@@ -1,5 +1,7 @@
 import express, { type ErrorRequestHandler } from "express";
+import { crearRutasPedidos } from "./rutas/pedidos.rutas.js";
 import { crearRutasProductos } from "./rutas/productos.rutas.js";
+import type { DependenciasPedidosHttp } from "./middleware/pedidos.middleware.js";
 import type { RepositorioProductos } from "./tipos/productos.js";
 
 function esErrorDeTipo(error: unknown, tipoEsperado: string): boolean {
@@ -11,10 +13,14 @@ function esErrorDeTipo(error: unknown, tipoEsperado: string): boolean {
 }
 
 /** Construye una aplicación HTTP sin iniciar el servidor ni crear conexiones a PostgreSQL. */
-export function crearApp(repositorioProductos: RepositorioProductos) {
+export function crearApp(
+  repositorioProductos: RepositorioProductos,
+  dependenciasPedidos?: DependenciasPedidosHttp,
+) {
   const app = express();
 
   app.disable("x-powered-by");
+  app.use("/api", crearRutasPedidos(dependenciasPedidos));
   app.use(express.json({ limit: "32kb" }));
 
   app.get("/api/health", (_solicitud, respuesta) => {

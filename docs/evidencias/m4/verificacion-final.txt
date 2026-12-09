@@ -1,0 +1,408 @@
+=== M4.15 VERIFICACION FINAL ===
+
+miércoles, 9 de diciembre de 2026 07:32:18
+
+=== BACKEND ===
+
+=== API typecheck ===
+npm notice run feria-andina-api@0.1.0 typecheck
+npm notice run tsc --project tsconfig.json --noEmit
+Codigo de salida: 0
+
+=== API build ===
+npm notice run feria-andina-api@0.1.0 build
+npm notice run tsc --project tsconfig.build.json
+Codigo de salida: 0
+
+=== API test ===
+npm notice run feria-andina-api@0.1.0 test
+npm notice run vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/api[39m
+
+ [32mÔ£ô[39m tests/entorno.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.repositorio.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32mÔ£ô[39m tests/importes.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.servicio.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.validacion.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > falla cerrado con 401 si no se inyecta un resolvedor
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:21.714Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > falla cerrado si el resolvedor de identidad produce un error
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:21.720Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza con 401 una identidad ausente
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:21.725Z"}
+
+ [32mÔ£ô[39m tests/app.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 69[2mms[22m[39m
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza con 401 una identidad inv├ílida
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:21.729Z"}
+
+ [32mÔ£ô[39m tests/pedidos.seguridad.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 75[2mms[22m[39m
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza con 401 una rol inv├ílido
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:21.734Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza cooperativas con 403 antes de parsear JSON
+{"evento":"ACCESO_NO_AUTORIZADO","metodo":"POST","ruta":"/api/pedidos","estado":403,"fecha":"2026-12-09T10:32:21.739Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > no permite suplantar comprador con cabeceras arbitrarias
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:21.745Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > responde 401 a JSON malformado an├│nimo antes de procesar el body
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:21.750Z"}
+
+ [32mÔ£ô[39m tests/pedidos.http.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 166[2mms[22m[39m
+ [32mÔ£ô[39m tests/productos.test.ts [2m([22m[2m44 tests[22m[2m)[22m[32m 169[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m      Tests [22m [1m[32m142 passed[39m[22m[90m (142)[39m
+[2m   Start at [22m 07:32:21
+[2m   Duration [22m 815ms[2m (import 66%, tests 24%, transform 6%, worker 4%)[22m
+
+Codigo de salida: 0
+
+=== API test:coverage ===
+npm notice run feria-andina-api@0.1.0 test:coverage
+npm notice run vitest run --coverage
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/api[39m
+      [2mCoverage enabled with [22m[33mv8[39m
+
+ [32mÔ£ô[39m tests/pedidos.repositorio.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32mÔ£ô[39m tests/importes.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32mÔ£ô[39m tests/entorno.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.validacion.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.servicio.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > falla cerrado con 401 si no se inyecta un resolvedor
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:23.552Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > falla cerrado si el resolvedor de identidad produce un error
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:23.561Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza con 401 una identidad ausente
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:23.569Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza con 401 una identidad inv├ílida
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:23.576Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza con 401 una rol inv├ílido
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:23.583Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza cooperativas con 403 antes de parsear JSON
+{"evento":"ACCESO_NO_AUTORIZADO","metodo":"POST","ruta":"/api/pedidos","estado":403,"fecha":"2026-12-09T10:32:23.589Z"}
+
+ [32mÔ£ô[39m tests/app.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 89[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.seguridad.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 97[2mms[22m[39m
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > no permite suplantar comprador con cabeceras arbitrarias
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:23.595Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > responde 401 a JSON malformado an├│nimo antes de procesar el body
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-09T10:32:23.601Z"}
+
+ [32mÔ£ô[39m tests/pedidos.http.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 200[2mms[22m[39m
+ [32mÔ£ô[39m tests/productos.test.ts [2m([22m[2m44 tests[22m[2m)[22m[32m 202[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m      Tests [22m [1m[32m142 passed[39m[22m[90m (142)[39m
+[2m   Start at [22m 07:32:22
+[2m   Duration [22m 964ms[2m (import 58%, tests 26%, worker 11%, transform 5%)[22m
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   82.21 |    87.13 |   78.57 |   82.97 |                   
+ src               |   29.87 |       48 |   27.77 |   31.94 |                   
+  app.ts           |      92 |     92.3 |     100 |      92 | 43-44             
+  server.ts        |       0 |        0 |       0 |       0 | 13-101            
+ src/config        |   83.33 |    92.85 |   42.85 |   83.33 |                   
+  baseDatos.ts     |       0 |      100 |       0 |       0 | 6-29              
+  entorno.ts       |   97.22 |    92.85 |     100 |   97.22 | 71                
+ src/controladores |     100 |      100 |     100 |     100 |                   
+  ...ontrolador.ts |     100 |      100 |     100 |     100 |                   
+  ...ontrolador.ts |     100 |      100 |     100 |     100 |                   
+ src/errores       |     100 |      100 |     100 |     100 |                   
+  ...os.errores.ts |     100 |      100 |     100 |     100 |                   
+ src/middleware    |   95.83 |       96 |    92.3 |   95.83 |                   
+  ...middleware.ts |   95.83 |       96 |    92.3 |   95.83 | 246-247,316       
+ src/repositorios  |      80 |    33.33 |     100 |   78.78 |                   
+  ...epositorio.ts |      75 |    33.33 |     100 |   73.07 | 13-19,34,101      
+  ...epositorio.ts |     100 |      100 |     100 |     100 |                   
+ src/rutas         |     100 |      100 |     100 |     100 |                   
+  pedidos.rutas.ts |     100 |      100 |     100 |     100 |                   
+  ...ctos.rutas.ts |     100 |      100 |     100 |     100 |                   
+ src/servicios     |   98.13 |    95.91 |     100 |   98.09 |                   
+  ...s.servicio.ts |      98 |    95.74 |     100 |   97.97 | 147,224           
+  ...s.servicio.ts |     100 |      100 |     100 |     100 |                   
+ src/tipos         |       0 |        0 |       0 |       0 |                   
+  pedidos.ts       |       0 |        0 |       0 |       0 |                   
+  productos.ts     |       0 |        0 |       0 |       0 |                   
+ src/utilidades    |   85.18 |    80.95 |     100 |   85.18 |                   
+  importes.ts      |   85.18 |    80.95 |     100 |   85.18 | 18,34,43,52       
+ src/validaciones  |     100 |      100 |     100 |     100 |                   
+  ...validacion.ts |     100 |      100 |     100 |     100 |                   
+-------------------|---------|----------|---------|---------|-------------------
+Codigo de salida: 0
+
+=== API test:integration ===
+npm notice run feria-andina-api@0.1.0 test:integration
+npm notice run vitest run --config vitest.integracion.config.ts
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/api[39m
+
+ [32mÔ£ô[39m tests/integracion/pedidos.integration.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 537[2mms[22m[39m
+ [32mÔ£ô[39m tests/integracion/productos.integration.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 149[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m32 passed[39m[22m[90m (32)[39m
+[2m   Start at [22m 07:32:24
+[2m   Duration [22m 2.44s[2m (import 56%, tests 32%, transform 11%, worker 1%)[22m
+
+Codigo de salida: 0
+
+=== FRONTEND ===
+
+=== WEB typecheck ===
+npm notice run feria-andina-web@0.1.0 typecheck
+npm notice run tsc --noEmit
+Codigo de salida: 0
+
+=== WEB build ===
+npm notice run feria-andina-web@0.1.0 build
+npm notice run tsc --noEmit && vite build
+[36mvite v8.4.2 [32mbuilding client environment for production...[36m[39m
+transforming...
+Ô£ô 34 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.41 kB Ôöé gzip:  0.27 kB
+dist/assets/index-BxPAh-Pv.css    4.15 kB Ôöé gzip:  1.39 kB
+dist/assets/index-Ct_8ss4P.js   253.39 kB Ôöé gzip: 80.79 kB
+
+[32mÔ£ô built in 1.43s[39m
+Codigo de salida: 0
+
+=== WEB test ===
+npm notice run feria-andina-web@0.1.0 test
+npm notice run vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/web[39m
+
+ [32mÔ£ô[39m src/carrito/calcularTotal.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32mÔ£ô[39m src/carrito/calcularTotal.comparativa.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/productosApi.test.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/catalogoSlice.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32mÔ£ô[39m src/app/store.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 327[2mms[22m[39m
+   [32mÔ£ô[39m store de Redux [2m(5)[22m
+     [33m[2mÔ£ô[22m[39m expone el estado y dispatch tipados a trav├®s de Provider[33m 321[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/componentes/TarjetaProducto.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 87[2mms[22m[39m
+ [32mÔ£ô[39m src/App.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 118[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/componentes/Catalogo.test.tsx [2m([22m[2m20 tests[22m[2m)[22m[33m 581[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m      Tests [22m [1m[32m100 passed[39m[22m[90m (100)[39m
+[2m   Start at [22m 07:32:39
+[2m   Duration [22m 14.74s[2m (environment 75%, import 20%, tests 2%, transform 2%, worker 1%)[22m
+
+Codigo de salida: 0
+
+=== HASHES DE EVIDENCIAS ===
+
+Algorithm : SHA256
+Hash      : 7ED2A54CBCA9DBA9ADFD2F39D64EBF21CD7566B0C30961ADFD4B117C40158F93
+Path      : D:\seguridad-red-m4.txt
+
+
+Algorithm : SHA256
+Hash      : 7ED2A54CBCA9DBA9ADFD2F39D64EBF21CD7566B0C30961ADFD4B117C40158F93
+Path      : D:\feria-andina\docs\evidencias\m4\seguridad-red.txt
+
+
+Algorithm : SHA256
+Hash      : 2A24BB5F2D5DCDA411FC6904CF77CF060257424C911F1715DB24EC85F0968C7B
+Path      : D:\seguridad-green-m4.txt
+
+
+Algorithm : SHA256
+Hash      : 2A24BB5F2D5DCDA411FC6904CF77CF060257424C911F1715DB24EC85F0968C7B
+Path      : D:\feria-andina\docs\evidencias\m4\seguridad-green.txt
+
+
+Algorithm : SHA256
+Hash      : 450B449670FB555057A393A4068009BEAF6E73D4B54D759E37AF22DFC145F883
+Path      : D:\feria-andina\api\tests\pedidos.seguridad.test.ts
+
+
+=== DOCUMENTACION ===
+# Corrección RED/GREEN de seguridad M4 — SEC03
+
+- Fecha: 2026-12-09.
+- Rama verificada: `m4/calidad`.
+- Categoría: OWASP A09:2025 — Fallas en el registro y monitoreo de seguridad.
+- Severidad propuesta: baja.
+- Estado: evidencia RED de P029 preservada; corrección GREEN de P030 implementada y verificada.
+
+## Hallazgo
+
+La revisión complementaria de SEC03 confirmó que `validarIdentidadAutenticada` y `autorizarComprador`, en `api/src/middleware/pedidos.middleware.ts`, responden respectivamente HTTP 401 y 403 sin emitir un evento de seguridad. La inspección de la ruta y de `app.ts` no encontró otro mecanismo de registro para esos rechazos. La configuración actual del servidor no habilita autenticación real y falla cerrado ante solicitudes sin identidad.
+
+El hallazgo es registro insuficiente de eventos de seguridad. No se afirma un bypass de autenticación, acceso no autorizado ni exposición de datos. El impacto observado es una menor capacidad para detectar y analizar intentos de acceso rechazados; la prioridad es baja y el riesgo depende también de la telemetría externa, que no se inspeccionó.
+
+Referencia: [OWASP Top 10:2025 — A09 en español](https://top10.owasp.org/2025/es/A09_2025-Security_Logging_and_Alerting_Failures/).
+
+## Contrato propuesto
+
+Cada rechazo debe llamar `console.warn` una sola vez, con un único argumento JSON serializado. Método y ruta son valores canónicos definidos por el servidor, no derivados de cadenas arbitrarias del cliente.
+
+| Rechazo | `evento` | `metodo` | `ruta` | `estado` |
+|---|---|---|---|---:|
+| Identidad ausente o inválida | `ACCESO_NO_AUTENTICADO` | `POST` | `/api/pedidos` | 401 |
+| Rol no autorizado | `ACCESO_NO_AUTORIZADO` | `POST` | `/api/pedidos` | 403 |
+
+Ambos eventos incluyen `fecha` como timestamp ISO válido. No deben registrar contraseñas, tokens, cookies, cabeceras de autenticación, body, query string, mensajes internos de excepciones ni datos personales innecesarios. No se requieren dependencias adicionales.
+
+## Pruebas creadas
+
+`api/tests/pedidos.seguridad.test.ts` usa Vitest, Supertest, `crearApp`, un repositorio de productos simulado y un servicio de pedidos simulado. Intercepta `console.warn` y restaura los mocks después de cada prueba.
+
+- **SEG01:** falta identidad; verifica 401, contrato de error, que el servicio no se invoque y exige exactamente un evento 401 con esquema y fecha válidos.
+- **SEG02:** rol cooperativa; verifica 403, contrato de error, que el servicio no se invoque y exige exactamente un evento 403 con esquema y fecha válidos.
+- **SEG03:** usa marcadores sintéticos en autorización, cookie y body; conserva el rechazo 401, exige el evento y comprueba que los marcadores no aparezcan en los argumentos registrados.
+- **SEG04:** identidad compradora; verifica respuesta 201 conforme al DTO, invocación del servicio y ausencia de eventos de rechazo.
+
+## Evidencia de ejecución
+
+Antes de editar, Git indicó rama `m4/calidad` y árbol limpio. SHA256 previo de `api/src/middleware/pedidos.middleware.ts`:
+
+`449ea560bfe6d20f9269d7e4a1bbb28aed9b30f4412b8e08f70b5657de89c07c`
+
+Línea base ejecutada desde `api/`:
+
+| Comando | Resultado |
+|---|---|
+| `npm.cmd run typecheck` | Aprobado. |
+| `npm.cmd test` | Aprobado: 8 archivos y 138 pruebas. |
+
+Prueba RED ejecutada desde `api/`:
+
+| Comando | Resultado |
+|---|---|
+| `npm.cmd run typecheck` | Aprobado; no hubo errores de tipado. |
+| `npm.cmd test -- --run tests/pedidos.seguridad.test.ts` | 4 pruebas: SEG01, SEG02 y SEG03 fallaron; SEG04 aprobó. El comando terminó con código 1 por las tres fallas esperadas. |
+
+Las tres fallas informaron que `console.warn` recibió cero llamadas. Las comprobaciones de rechazo y preparación HTTP llegaron a sus aserciones; no se observaron fallas de configuración, tipado ni DTO. SEG04 confirmó el flujo autorizado esperado.
+
+## Alcance histórico de P029
+
+La evidencia anterior de esta sección registra el estado RED al cierre de P029: la implementación todavía estaba pendiente y SEG01–SEG03 fallaban porque `console.warn` no recibía llamadas. Esa evidencia se conserva como comparación y no se modifica la prueba ni el archivo original `docs/evidencias/m4/seguridad-red.txt`.
+
+## Implementación GREEN de P030
+
+En `api/src/middleware/pedidos.middleware.ts` se añadió un registrador interno tipado con dos variantes cerradas: `ACCESO_NO_AUTENTICADO`/401 y `ACCESO_NO_AUTORIZADO`/403. El método `POST` y la ruta `/api/pedidos` son constantes del servidor; la fecha se genera con `new Date().toISOString()`. Cada rechazo emite una sola llamada a `console.warn` con un único argumento JSON serializado.
+
+El helper recibe únicamente el discriminante del evento y el estado tipados. No recibe ni inspecciona `Request`, `Response`, identidad, body, headers, query ni errores. Las invocaciones están exclusivamente en las ramas de rechazo de `validarIdentidadAutenticada` y `autorizarComprador`; no se añadieron registros al resolvedor de identidad ni al manejador general de errores. Las comprobaciones de autorización, las respuestas HTTP y el orden previo al parser y al servicio permanecen intactos.
+
+Referencias de líneas modificadas en el middleware: constantes canónicas (16), tipo del evento (20), helper (99), llamada del rechazo 401 (151) y llamada del rechazo 403 (172). También se actualiza este documento.
+
+Si `console.warn` o la serialización producen una excepción síncrona, el helper la captura y no la propaga; el middleware continúa con el rechazo HTTP original. No se reintenta la emisión ni se cambia el estado de autorización.
+
+### Justificación de seguridad
+
+El registro aporta visibilidad mínima sobre rechazos de acceso, con valores de ruta y método fijados por el servidor y sin incorporar datos proporcionados por el cliente. Esto limita la exposición accidental de credenciales, cookies, contenido de solicitudes, datos personales y detalles internos. El comportamiento fail-closed y los contratos 401/403 se mantienen; no se habilita autenticación ni se modifica el resolvedor de identidad.
+
+### Resultados GREEN
+
+Ejecuciones realizadas desde `api/`:
+
+| Comando | Resultado observado |
+|---|---|
+| `npm.cmd run typecheck` | Aprobado; sin errores de TypeScript. |
+| `npm.cmd run build` | Aprobado; compilación correcta. |
+| `npm.cmd test -- --run tests/pedidos.seguridad.test.ts` | 1 archivo y 4 pruebas aprobadas (SEG01–SEG04). |
+| `npm.cmd test` | 9 archivos y 142 pruebas aprobadas. |
+| `npm.cmd run test:coverage` | 9 archivos y 142 pruebas aprobadas; cobertura total indicada abajo. |
+
+Cobertura posterior de V8 para la suite ordinaria: statements 82.21% (356/433), branches 87.13% (210/241), functions 78.57% (66/84) y lines 82.97% (351/423). Para `pedidos.middleware.ts`: statements 95.83%, branches 96%, functions 92.3% y lines 95.83%.
+
+### Comparación RED/GREEN y hashes
+
+En RED, SEG01, SEG02 y SEG03 fallaron porque `console.warn` recibió cero llamadas; SEG04 aprobó. En GREEN, las cuatro pruebas aprobaron. Se conservaron los rechazos HTTP, el contrato de error, la no invocación del servicio en solicitudes rechazadas y la ausencia de eventos en la solicitud autorizada de SEG04.
+
+SHA256 de `api/tests/pedidos.seguridad.test.ts` antes y después de P030:
+
+- Antes: `450b449670fb555057a393a4068009beaf6e73d4b54d759e37af22dfc145f883`.
+- Después: `450b449670fb555057a393a4068009beaf6e73d4b54d759e37af22dfc145f883`.
+- Comparación: coinciden; la prueba RED no fue modificada.
+
+El middleware conservaba antes de RED el hash esperado `449ea560bfe6d20f9269d7e4a1bbb28aed9b30f4412b8e08f70b5657de89c07c`. Después de la corrección GREEN, su hash es `17d5efa1cdb44ba59f743f1664f574b7ed8f683e67a6cbc67f6e9f5477522700`.
+
+### Limitaciones
+
+`console.warn` proporciona emisión de eventos estructurados, pero no garantiza almacenamiento persistente, monitoreo centralizado ni alertas automáticas. La configuración actual del servidor continúa sin autenticación real y falla cerrado. Esta corrección aborda únicamente el registro de los dos rechazos de acceso a `POST /api/pedidos`; no corrige completamente toda la categoría OWASP A09 ni evalúa la telemetría del entorno de despliegue.
+
+No se ejecutaron pruebas PostgreSQL, no se accedió a credenciales, no se instalaron dependencias y no se modificaron pruebas, frontend, migraciones, seeds ni evidencias originales.
+
+## Cierre documental P031
+
+Se revisaron las evidencias originales, conservadas sin modificaciones:
+
+- [Evidencia RED de P029](evidencias/m4/seguridad-red.txt). SHA256 verificado: `7ed2a54cbca9dba9adfd2f39d64ebf21cd7566b0c30961adfd4b117c40158f93`. Registra tres pruebas fallidas por ausencia de eventos, una aprobada y código de salida 1.
+- [Evidencia GREEN de P030](evidencias/m4/seguridad-green.txt). SHA256 verificado: `2a24bb5f2d5dcda411fc6904cf77cf060257424c911f1715db24ec85f0968c7b`. Registra las cuatro pruebas de seguridad aprobadas, 142 pruebas ordinarias aprobadas en nueve archivos, typecheck y compilación correctos, y la cobertura indicada arriba.
+
+La prueba `api/tests/pedidos.seguridad.test.ts` conserva el SHA256 esperado: `450B449670FB555057A393A4068009BEAF6E73D4B54D759E37AF22DFC145F883`.
+
+La revisión del registro confirma que solo se serializan el tipo de evento, el método y la ruta canónicos, el estado HTTP y la fecha. No se incorporan credenciales, cookies, cabeceras, identidad, contenido del body o query, errores internos ni contenido arbitrario del cliente. Los controles de autenticación y autorización no fueron alterados.
+
+Queda pendiente una prueba específica que verifique el rechazo HTTP original cuando `console.warn` lanza una excepción síncrona. Esta comprobación no cambia los resultados GREEN ya registrados.
+
+=== AUDITORIA ACTUALIZADA ===
+diff --git a/docs/auditoria-seguridad-m4.md b/docs/auditoria-seguridad-m4.md
+index 6f7d40e..95b456c 100644
+--- a/docs/auditoria-seguridad-m4.md
++++ b/docs/auditoria-seguridad-m4.md
+@@ -184,3 +184,23 @@ No se confirma una vulnerabilidad explotable en el c├│digo revisado. Los siguien
+ 6. Incorporar `npm audit` a CI cuando se implemente el pipeline, sin reemplazar la revisi├│n peri├│dica de lockfiles.
+ 
+ Este informe es exclusivamente diagn├│stico. No declara hallazgos corregidos.
++
++## Seguimiento P031 ÔÇö SEC03
++
++Este seguimiento complementa el diagn├│stico hist├│rico de P028 sin modificarlo. La categor├¡a asociada es **OWASP A09:2025 ÔÇö Fallas en el registro y monitoreo de seguridad**. La deficiencia concreta corregida fue la falta de emisi├│n de eventos de rechazo en los middleware de identidad y autorizaci├│n de pedidos (`validarIdentidadAutenticada` y `autorizarComprador`). No se afirma que se haya corregido toda la categor├¡a OWASP A09.
++
++### Resultados RED/GREEN
++
++- **RED de P029:** tres pruebas fallaron por ausencia de eventos y una aprob├│; c├│digo de salida 1. La [evidencia RED original](evidencias/m4/seguridad-red.txt) se conserva intacta.
++- **GREEN de P030:** las cuatro pruebas de seguridad aprobaron; tambi├®n aprobaron 142 pruebas ordinarias en nueve archivos. TypeScript y compilaci├│n fueron correctos. Cobertura: statements 82.21%, branches 87.13%, functions 78.57% y lines 82.97%. La [evidencia GREEN original](evidencias/m4/seguridad-green.txt) se conserva intacta.
++- `api/tests/pedidos.seguridad.test.ts` mantiene el SHA256 esperado `450B449670FB555057A393A4068009BEAF6E73D4B54D759E37AF22DFC145F883`.
++
++La revisi├│n del diff local confirm├│ que los cambios de producci├│n corresponden exclusivamente a SEC03: emisi├│n de eventos para los rechazos 401 y 403 en el middleware de pedidos. Los controles, el orden y las respuestas de autenticaci├│n y autorizaci├│n no cambiaron; no hubo modificaciones del control de acceso.
++
++### Protecci├│n de datos y limitaciones
++
++Los eventos usan valores can├│nicos definidos por el servidor: tipo de rechazo, m├®todo, ruta, estado y fecha. No incorporan credenciales, cookies, cabeceras, identidad, body, query, mensajes internos de excepciones ni contenido arbitrario del cliente. El caso SEG03 comprueba que marcadores sint├®ticos enviados en autorizaci├│n, cookie y body no aparezcan en el registro.
++
++La emisi├│n mediante `console.warn` no implica almacenamiento persistente, monitoreo centralizado ni alertas autom├íticas. La correcci├│n cubre ├║nicamente los rechazos de identidad y autorizaci├│n de `POST /api/pedidos`; la autenticaci├│n real sigue pendiente y la ruta mantiene el comportamiento fail-closed. La telemetr├¡a del despliegue no fue evaluada.
++
++Como comprobaci├│n adicional queda pendiente una prueba espec├¡fica para el comportamiento cuando `console.warn` lanza una excepci├│n s├¡ncrona. La verificaci├│n completa de PostgreSQL y frontend ser├í ejecutada por el desarrollador despu├®s de esta revisi├│n; no se anticipan aqu├¡ sus resultados.
+
+=== GIT ===
+ M api/src/middleware/pedidos.middleware.ts
+ M docs/auditoria-seguridad-m4.md
+?? api/tests/pedidos.seguridad.test.ts
+?? docs/correccion-seguridad-m4.md
+?? docs/evidencias/m4/seguridad-green.txt
+?? docs/evidencias/m4/seguridad-red.txt
+ api/src/middleware/pedidos.middleware.ts | 28 ++++++++++++++++++++++++++++
+ docs/auditoria-seguridad-m4.md           | 20 ++++++++++++++++++++
+ 2 files changed, 48 insertions(+)
+ee8d2e6 docs: audit dependencies secrets and OWASP security
+4c19ded docs: complete critical PR review and edge case validation
+32db286 refactor: remove unused pending order field
+cec8a1f refactor: remove redundant order validation catch
+9d5a285 test: configure backend coverage and document baseline
+50ab464 test: add PostgreSQL order integration and concurrency tests
+68c0d32 test: validate stock edge cases and document critical review
+dae8b29 feat: implement protected order confirmation endpoint
+1c9af1e feat: implement transactional order confirmation service
+65dff85 feat: add PostgreSQL orders and order details schema
+

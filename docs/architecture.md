@@ -2,7 +2,7 @@
 
 - Proyecto: Feria Andina.
 - Curso: AI Developer Accelerator & Professional Skills.
-- Estado: diseño inicial consolidado durante M2.
+- Estado: diseño inicial de M2 extendido con catálogo y confirmación transaccional de pedidos durante M3/M4; limitaciones actuales en [Bitácora M4](bitacora-m4.md).
 
 ## 1. Objetivo del sistema
 
@@ -209,8 +209,11 @@ Repetir el estado actual no modifica las fechas del pedido.
 - No confiar en los importes proporcionados por el frontend.
 - No exponer detalles internos en las respuestas de error.
 
-El mecanismo concreto de autenticación se definirá
-durante la etapa de implementación.
+La autenticación real sigue pendiente. El servidor actual
+resuelve identidad ausente para pedidos y responde `401`;
+las pruebas HTTP inyectan identidades confiables únicamente
+como dependencias de prueba. La emisión de eventos de rechazo
+no equivale a monitoreo persistente ni alertas.
 
 ## 11. Estrategia de calidad
 

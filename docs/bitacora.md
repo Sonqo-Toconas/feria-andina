@@ -263,3 +263,13 @@ La evidencia de la prueba deliberadamente defectuosa, los diez criterios de deci
 
 - [Bitácora detallada M3](bitacora-m3.md)
 - [Prueba de código roto](evidencias/m3/prueba-codigo-roto.txt)
+
+---
+
+## Registro 006 — Calidad y cierre académico de M4
+
+- Fecha de verificación: 09/12/2026.
+- Módulo: M4 — Calidad de Software con IA.
+- Resultados y decisiones: [Bitácora M4 · Calidad antes del deploy](bitacora-m4.md).
+
+La verificación final documentada registra 142 pruebas ordinarias de backend, 32 pruebas de integración PostgreSQL y 100 pruebas de frontend: 274 pruebas independientes aprobadas. Incluye evaluación de casos borde, dos refactorizaciones independientes, revisión histórica del PR #1, auditoría de seguridad, evidencias RED/GREEN y corrección de eventos de rechazo. Las limitaciones de autenticación y seguridad siguen pendientes; el estado no representa preparación para producción.

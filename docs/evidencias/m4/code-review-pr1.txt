@@ -1,0 +1,196 @@
+Voy a reconstruir primero el diff entre los dos commits indicados y contrastarlo con la documentación de M3; mantendré el árbol de trabajo intacto y basaré cada observación en líneas históricas verificables. También revisaré si esos commits coinciden con el PR antes de formular el diagnóstico.
+
+Read memory
+
+El primer chequeo será puramente histórico: confirmaré el estado del repositorio y obtendré el log, el resumen y los nombres de archivos del intervalo. Con eso sabré si el intervalo está disponible localmente y cuál es el conjunto real que hay que revisar.
+
+Ran terminal command:  git status --short
+
+Ran terminal command:  git log --oneline e7f2e5a..e7e2224
+
+Ran terminal command:  git diff --stat e7f2e5a e7e2224
+
+Ran terminal command:  git diff --name-status e7f2e5a e7e2224
+
+El intervalo contiene seis commits y 56 archivos, con frontend, API, esquema y pruebas de M3; el árbol local está limpio. Ahora contrastaré el intervalo con el PR y recuperaré las instrucciones/documentación tal como existían en el último commit histórico, porque las actuales podrían incluir requisitos posteriores.
+
+
+
+Ran terminal command:  git show e7e2224:AGENTS.md
+
+Ran terminal command:  git show e7e2224:.github/copilot-instructions.md
+
+Ran terminal command:  git show e7e2224:README.md
+
+Ran terminal command:  git show e7e2224:docs/architecture.md
+
+Ran terminal command:  git show e7e2224:docs/api-productos.md
+
+Ran terminal command:  git show e7e2224:docs/backend.md
+
+Ran terminal command:  git show e7e2224:docs/bitacora-m3.md
+
+
+
+Se capturó https://github.com/Sonqo-Toconas/feria-andina/pull/1
+
+El PR #1 está efectivamente integrado y su secuencia publicada contiene los siete commits; el intervalo solicitado cubre los seis posteriores al commit base, desde esquema hasta documentación final. La documentación M3 confirma que las restricciones relevantes incluyen parámetros estrictos, consultas paginadas y una lista de cooperativas estática; ahora bajaré a implementaciones y pruebas para distinguir fallos demostrables de límites ya declarados.
+
+Ran terminal command:  git diff e7f2e5a e7e2224
+
+Ran terminal command:  git show e7e2224:docs/bitacora-m3.md
+
+Ran terminal command:  git show e7e2224:api/src/config/entorno.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:api/src/config/baseDatos.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:api/src/repositorios/productos.repositorio.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:api/src/servicios/productos.servicio.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:api/src/controladores/productos.controlador.ts | nl -ba
+
+Ran terminal command:  git show --no-patch --format=fuller e7e2224
+
+Ran terminal command:  git log --graph --oneline --decorate --all --boundary -15
+
+Ran terminal command:  git diff --name-status e7f2e5a e7e2224^
+
+Ran terminal command:  git show e7e2224:api/src/server.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:api/src/app.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:web/src/catalogo/catalogoSlice.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:web/src/catalogo/productosApi.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:web/src/catalogo/componentes/Catalogo.tsx | nl -ba
+
+Hay una discrepancia que conviene resolver antes de atribuir el alcance: la página del PR enumera siete commits, mientras que la salida inicial del `git log` parecía mostrar seis. La topología local sí sitúa el commit de documentación final en la rama del PR; repetiré el recuento de forma inequívoca y completaré la inspección de disponibilidad, accesibilidad y pruebas sin ejecutar la suite.
+
+Ran terminal command:  git log --oneline --ancestry-path e7f2e5a..e7e2224
+
+Ran terminal command:  git rev-list --count e7f2e5a..e7e2224
+
+Ran terminal command:  git show e7e2224^ --no-patch --format=%H
+
+Ran terminal command:  git show e7e2224:api/db/migrations/001_catalogo.sql | nl -ba
+
+Ran terminal command:  git show e7e2224:web/src/catalogo/componentes/TarjetaProducto.tsx | nl -ba
+
+Ran terminal command:  git show e7e2224:web/src/catalogo/componentes/Catalogo.module.css | nl -ba
+
+Ran terminal command:  git show e7e2224:web/src/catalogo/componentes/TarjetaProducto.module.css | nl -ba
+
+Ran terminal command:  git show e7e2224:api/package.json
+
+Ran terminal command:  git show e7e2224:web/package.json
+
+Ran terminal command:  git show e7e2224:api/tests/integracion/productos.integration.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:api/tests/productos.test.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:api/tests/entorno.test.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:web/src/catalogo/catalogoSlice.test.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:web/src/catalogo/productosApi.test.ts | nl -ba
+
+Ran terminal command:  git show e7e2224:web/src/catalogo/componentes/Catalogo.test.tsx | nl -ba
+
+Ran terminal command:  git show e7e2224:web/src/catalogo/componentes/TarjetaProducto.test.tsx | nl -ba
+
+Ran terminal command:  git show e7e2224:web/src/vite.config.ts | nl -ba
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+La revisión de implementación y pruebas no revela problemas en parametrización SQL, validación del contrato, aislamiento de la suite PostgreSQL ni manejo de solicitudes concurrentes en Redux. Sí encontré una brecha acotada de integridad en el esquema: la FK de productos exige que exista el usuario, pero no que tenga rol cooperativa; verificaré su alcance frente a la bitácora antes de cerrar con un único comentario sustentable, sin inflar la lista.
+
+Ran terminal command:  git show e7e2224:docs/bitacora-m3.md
+
+Read 
+
+La bitácora explicita que productos pertenecen a cooperativas, por lo que la brecha de FK sí cruza un invariante declarado, aunque el endpoint no tenga escritura hoy. Además, su propia tabla histórica afirma seis commits y omite el commit de documentación final; lo contrastaré con el PR antes de incluirlo como observación documental menor.
+
+Ran terminal command:  git show e7e2224:docs/bitacora-m3.md | nl -ba | tail -n 45
+
+Ran terminal command:  git show e7e2224:docs/architecture.md | nl -ba | rg -n -C 2 'Cada producto pertenece'
+Completed with input:  git show e7e2224:docs/architecture.md | nl -ba | rg -n -C 2 'Cada producto pertenece'
+Tool execution failed with exit code 127
+
+Ran terminal command:  git rev-list --oneline e7f2e5a..e7e2224
+
+Ran terminal command:  git status --short
+
+Ran terminal command:  git show e7e2224:docs/architecture.md | nl -ba | grep -n -C 2 'Cada producto pertenece'
+
+Ran terminal command:  git show e7e2224:docs/api-productos.md | nl -ba | sed -n '15,38p'
+
+### Identificación del PR y commits
+
+PR [Sonqo-Toconas/feria-andina#1](https://github.com/Sonqo-Toconas/feria-andina/pull/1), **M3 — Catálogo de productos de Feria Andina**, integrado en `main`.
+
+- Base revisada: `e7f2e5acd207574553ff153152075b8023c8298f`.
+- Head revisado: `e7e2224e3d894bb4dc50851e21236d6eef0c9f42`.
+- El PR muestra siete commits; `git rev-list --count` también devuelve siete. El `git log` local imprimió seis y omitió el head, que confirmé por separado con `git show` y la página del PR.
+- El diff indicado abarca 56 archivos: 8.535 inserciones y 71 eliminaciones. El árbol de trabajo permaneció intacto.
+
+### Resumen de archivos revisados
+
+Revisé el diff histórico, las instrucciones de M3 (`AGENTS.md` y `copilot-instructions.md`), README, arquitectura, contrato API, documentación backend y bitácora. Inspeccioné además el esquema y seed, la configuración, el servidor, las capas de productos, el estado Redux y componentes frontend, junto con pruebas unitarias, HTTP y de integración PostgreSQL.
+
+### Comentarios individuales CR01–CR03
+
+**CR01 — La base de datos no garantiza que el propietario de un producto sea una cooperativa**
+
+- Archivo y líneas: [`api/db/migrations/001_catalogo.sql`, M3, líneas 30–33](https://github.com/Sonqo-Toconas/feria-andina/blob/e7e2224e3d894bb4dc50851e21236d6eef0c9f42/api/db/migrations/001_catalogo.sql#L30-L33).
+- Fragmento: `FOREIGN KEY (cooperativa_id) REFERENCES usuarios (id)`.
+- Categoría: integridad de datos / regla de dominio. **Severidad: baja. Confianza: alta.**
+- Problema y evidencia: la FK verifica que el usuario exista, pero `usuarios` permite tanto el rol `cooperativa` como `comprador`. La regla arquitectónica dice que cada producto pertenece a una cooperativa ([`docs/architecture.md`, línea 175](https://github.com/Sonqo-Toconas/feria-andina/blob/e7e2224e3d894bb4dc50851e21236d6eef0c9f42/docs/architecture.md#L175)); además, el repositorio solo reconoce cuentas con rol cooperativa ([`productos.repositorio.ts`, líneas 12–20](https://github.com/Sonqo-Toconas/feria-andina/blob/e7e2224e3d894bb4dc50851e21236d6eef0c9f42/api/src/repositorios/productos.repositorio.ts#L12-L20)).
+- Escenario e impacto: una inserción directa o una futura operación de escritura podría asociar un producto a un comprador. La base lo aceptaría, pero el endpoint no podría listarlo como catálogo de ese usuario.
+- Solución propuesta: al incorporar escrituras, validar el rol en el servicio y definir cómo proteger el invariante también en la persistencia si debe ser garantizado frente a escrituras externas.
+- Verificación: intentar crear un producto asociado a una cuenta compradora y comprobar que la operación se rechaza; agregar una prueba de integración para esa regla.
+- No es un riesgo de exposición entre cooperativas en el endpoint actual; el impacto se limita a registros incoherentes y productos inaccesibles. Como M3 no implementa escritura de productos, no lo considero bloqueante.
+
+**CR02 — La bitácora omite el commit final del PR en su historial**
+
+- Archivo y líneas: [`docs/bitacora-m3.md`, líneas 181–190](https://github.com/Sonqo-Toconas/feria-andina/blob/e7e2224e3d894bb4dc50851e21236d6eef0c9f42/docs/bitacora-m3.md#L181-L190).
+- Fragmento: “Los seis commits fueron verificados mediante `git log`”; la tabla termina en `06a8fd2`.
+- Categoría: documentación y trazabilidad. **Severidad: baja. Confianza: alta.**
+- Problema y evidencia: el PR registra siete commits, incluido `e7e2224`, `docs: complete M3 catalog documentation and critical review`. La bitácora enumera solo los seis anteriores.
+- Impacto: el historial documentado no representa todos los commits que integran el PR y puede confundir una auditoría posterior.
+- Solución propuesta: incluir el commit final o aclarar que la tabla enumera únicamente los seis commits de implementación previos a la documentación final.
+- Verificación: comparar la tabla corregida con la lista de commits del PR y el intervalo entre la base y el head.
+
+**CR03 — La última página llena habilita una página adicional vacía**
+
+- Archivo y líneas: [`web/src/catalogo/componentes/Catalogo.tsx`, líneas 68–72](https://github.com/Sonqo-Toconas/feria-andina/blob/e7e2224e3d894bb4dc50851e21236d6eef0c9f42/web/src/catalogo/componentes/Catalogo.tsx#L68-L72).
+- Fragmento: `productos.length === 20` habilita “Siguiente”.
+- Categoría: mejora opcional de paginación. **Severidad: baja. Confianza: alta sobre el comportamiento; moderada sobre su impacto.**
+- Problema y evidencia: la API entrega un arreglo sin total ni indicador `hasNext`; el contrato acepta páginas sin resultados con `200 []` ([`docs/api-productos.md`, línea 37](https://github.com/Sonqo-Toconas/feria-andina/blob/e7e2224e3d894bb4dc50851e21236d6eef0c9f42/docs/api-productos.md#L37)).
+- Escenario e impacto: si el total de productos activos es exactamente múltiplo de 20, la última página contiene 20 elementos, se habilita “Siguiente” y el usuario llega a una página vacía.
+- Solución propuesta: si se desea evitar ese paso, devolver `hasNext`/total o consultar un elemento adicional para determinar si existe otra página.
+- Verificación: probar catálogos con exactamente 20 y 40 productos; comprobar que no se permita avanzar más allá de la última página real.
+- No incumple el contrato M3, que admite resultados vacíos; es una mejora de navegación, no un requisito para aprobar.
+
+### Aspectos positivos
+
+La API valida estrictamente los parámetros antes de consultar el repositorio; las consultas SQL están parametrizadas, filtran por cooperativa y estado activo, ordenan los resultados y devuelven un DTO explícito. La configuración de PostgreSQL, el cierre del pool y los mensajes de error están separados y evitan exponer detalles internos.
+
+En frontend, el thunk propaga cancelaciones y el reducer descarta resultados tardíos mediante `requestId`. La interfaz contempla carga, errores, reintento, lista vacía, disponibilidad y breakpoints responsive. Las pruebas cubren validaciones, paginación, estados asíncronos, concurrencia y una suite de integración que usa PostgreSQL real según la documentación histórica.
+
+No considero la ausencia de autenticación en `GET /api/productos` un hallazgo: el catálogo se definió deliberadamente como público.
+
+### Veredicto general
+
+El PR es sólido para el alcance de M3 y no encontré defectos bloqueantes respaldados por la evidencia revisada. Recomendaría corregir la bitácora; la garantía de rol en la relación de productos debería resolverse antes de añadir escrituras. La mejora de paginación puede posponerse. No asigno un veredicto humano de color.
+
+### Limitaciones de la revisión
+
+No ejecuté pruebas ni me conecté a PostgreSQL: las restricciones exigen revisar M3 sin cambiar de rama ni probar una versión distinta. Las cifras de pruebas y compilación son resultados históricos registrados en el PR y sus documentos, no una verificación mía. Tampoco utilicé las pruebas actuales de M4 como evidencia. La bitácora de M3 deja pendientes verificaciones manuales completas en móvil, navegación y recuperación de conexión.

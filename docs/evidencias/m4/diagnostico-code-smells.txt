@@ -1,0 +1,158 @@
+Voy a mantener esto estrictamente en modo lectura: primero revisaré las instrucciones y el servicio con sus pruebas cercanas, y luego contrastaré únicamente los archivos de contexto que permitan fundamentar hallazgos y propuestas sin inventar líneas ni comportamiento.
+
+Read memory
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+Read skill `refactor-seguro`
+
+El servicio está concentrando validación, coordinación transaccional, agrupación, cálculo del DTO y control de conexión; por ahora eso no basta para llamar “smell” a toda su extensión, porque varios bloques protegen invariantes reales. Voy a contrastar sus dependencias, el SQL de bloqueos, integración y documentación para separar esa complejidad necesaria de duplicaciones o abstracciones accidentales.
+
+Read , lines 1 to 800
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+Read , lines 1 to 400
+
+El contraste confirma dos candidatos puntuales de bajo riesgo documentados en el propio historial: un `catch` que no transforma nada y un campo guardado que nunca participa en el descuento. También aparece una función coordinadora extensa, aunque gran parte de esa longitud expresa el caso de uso y sus garantías; la trataré como hallazgo discutible y no propondré “extraer” nada que altere el orden transaccional. Ahora estoy fijando ubicaciones y comprobando qué pruebas cubren cada contrato.
+
+Searched for regex `try|catch|entrada = validarEntradaConfirmacion|pedidoId: pedido.id|lineas: solicitadosDeCooperativa|operacionesPendientes|async confirmarCarrito|commitIntentado|transaccionIniciada` (`**/api/src/servicios/pedidos.servicio.ts`), 21 results
+
+Searched for regex `it\(|describe\(|no adquiere conexión|identidad|carrito|stock|cooperativa|COMMIT|rollback|cliente` (`**/api/tests/pedidos.servicio.test.ts`), 193 results
+
+Searched for regex `it\("I(0[1-9]|1[0-6])|describe\("POST|FOR SHARE|FOR UPDATE|actualización|histórico|atómica|rollback|concurrent` (`**/api/tests/integracion/pedidos.integration.ts`), 34 results
+
+Searched for regex `catch|pedidoId.*operacionesPendientes|confirmarCarrito concentra|Flujo transaccional|Bloqueos y concurrencia|Aritmética exacta|Validación estricta` (`**/docs/implementacion-pedidos.md`), 9 results
+
+Searched for regex `confirmarCarrito|Statements|Branches|Functions|Lines|138 pruebas|32 pruebas|31 pruebas` (`**/docs/cobertura-m4.md`), 11 results
+
+Searched for regex `precio histórico|un pedido por cooperativa|atómica|POST /api/pedidos|BigInt|NUMERIC|bloque|FOR SHARE|FOR UPDATE` (`**/docs/api-pedidos.md`), 33 results
+
+Searched for regex `pedidoId: number|pedidoId: pedido.id|const operacionesPendientes|async confirmarCarrito|function validarEntradaConfirmacion|if \(identidad|for \(const cooperativaId of cooperativaIds\)|const lineasConImportes|for \(const operacion of operacionesPendientes\)|commitIntentado = true|finally|cliente.release` (`**/api/src/servicios/pedidos.servicio.ts`), 12 results
+
+Searched for regex `rechaza entrada inválida antes de adquirir conexión|rechaza identidad ausente|rechaza rol cooperativa antes|confirma varias cooperativas en orden estable|usa exactamente el mismo cliente|conserva el error de negocio si también falla ROLLBACK|hace rollback si falla el segundo pedido|hace rollback si falla el segundo descuento` (`**/api/tests/pedidos.servicio.test.ts`), 8 results
+
+Searched for regex `confirma una compra con stock exacto|rechaza una segunda línea insuficiente|verifica comprador y rol real|COMMIT|destruye el cliente|rollback|transacción` (`**/api/tests/pedidos.servicio.test.ts`), 46 results
+
+Searched for regex `it\("I(03|13|14|15|16)` (`**/api/tests/integracion/pedidos.integration.ts`), 5 results
+
+Searched for regex `FOR SHARE|FOR UPDATE|ORDER BY id ASC|UPDATE productos|stock >= \$3|precio_unitario|precio::text` (`**/api/src/repositorios/pedidos.repositorio.ts`), 9 results
+
+Searched for regex `SELECT ... FOR UPDATE|FOR SHARE|precio histórico|un único cliente|BigInt|sin reintentos|commit incierto|transacción atómica|grupos por cooperativa` (`**/docs/implementacion-pedidos.md`), 6 results
+
+### Resumen del diagnóstico
+
+Identifico **tres code smells**, con distinto grado de certeza. Dos son puntuales y verificables: un `catch` que solo vuelve a lanzar el error y una propiedad acumulada que nunca se lee. El tercero es una concentración de fases en `confirmarCarrito`; merece seguimiento, pero su extensión no es por sí sola un defecto: la función coordina un caso de uso transaccional con invariantes delicadas.
+
+No encontré defectos funcionales ni vulnerabilidades concretas en el código revisado. Esto es un diagnóstico estático, no una certificación de ausencia de fallos. **No modifiqué archivos, ejecuté pruebas ni me conecté a PostgreSQL.** Las métricas indicadas en la solicitud son la línea base aportada; la cobertura ordinaria también consta en `cobertura-m4.md:34`.
+
+### Tabla de code smells identificados
+
+| ID | Tipo | Ubicación | Riesgo |
+|---|---|---|---|
+| CS01 | `catch` redundante | `pedidos.servicio.ts:51`, `pedidos.servicio.ts:52`, `pedidos.servicio.ts:53`, `pedidos.servicio.ts:54` | Bajo |
+| CS02 | Propiedad innecesaria / dato muerto | `pedidos.servicio.ts:128`, `pedidos.servicio.ts:129`, `pedidos.servicio.ts:193`, `pedidos.servicio.ts:202` | Bajo |
+| CS03 | Método coordinador extenso / concentración de fases | `pedidos.servicio.ts:33`, `pedidos.servicio.ts:63`, `pedidos.servicio.ts:114`, `pedidos.servicio.ts:128`, `pedidos.servicio.ts:202`, `pedidos.servicio.ts:216`, `pedidos.servicio.ts:224`, `pedidos.servicio.ts:243` | Medio si se extrae sin límites |
+
+### Análisis individual de cada hallazgo
+
+**CS01 — `catch` que no añade manejo**
+
+Fragmento actual:
+
+```ts
+try {
+  entrada = validarEntradaConfirmacion(datos);
+} catch (error) {
+  throw error;
+}
+```
+
+El bloque no transforma, registra ni contextualiza la excepción. Solo agrega indentación y una ruta de control que equivale a dejar que `validarEntradaConfirmacion` lance el error.
+
+Esto dificulta reconocer qué errores se manejan realmente en esa fase. La propuesta es asignar directamente el resultado de la validación. El cambio no debe alterar el orden: identidad y rol se validan antes del carrito; el carrito, antes de `pool.connect()`.
+
+**Archivos que se modificarían:** solo `pedidos.servicio.ts`.  
+**Riesgo:** bajo.  
+**Pruebas existentes:** `pedidos.servicio.test.ts:515`, `pedidos.servicio.test.ts:362` y `pedidos.servicio.test.ts:375`.  
+**Pruebas adicionales:** no parecen necesarias; la prueba de entrada inválida debe seguir comprobando el código de error y que no se adquiere conexión.
+
+**CS02 — `pedidoId` almacenado y no consumido**
+
+La estructura de operaciones pendientes declara `pedidoId` y lo asigna al crear cada elemento. Al procesar esas operaciones, el bucle usa las líneas y el ID de cooperativa para descontar stock, pero no consulta `pedidoId`.
+
+El dato muerto aumenta la estructura y puede llevar a pensar que el descuento depende del pedido. La documentación ya registra este punto como pendiente de evaluación en `implementacion-pedidos.md:212`. La propuesta es retirar solo ese campo y su asignación; **no** retirar la lista ni cambiar cuándo se descuentan las existencias.
+
+**Archivos que se modificarían:** solo `pedidos.servicio.ts`.  
+**Riesgo:** bajo.  
+**Pruebas existentes:** `pedidos.servicio.test.ts:252`, `pedidos.servicio.test.ts:485` e integración de `pedidos.integration.ts:647`.  
+**Pruebas adicionales:** no necesarias para eliminar un campo que no participa en el comportamiento. Conviene conservar las verificaciones existentes de descuentos y agrupación.
+
+**CS03 — Concentración de fases en `confirmarCarrito`**
+
+Una misma función valida identidad, abre y administra la transacción, verifica roles, bloquea y valida productos, agrupa cooperativas, prepara líneas e importes, inserta pedidos, descuenta stock, confirma la transacción y adapta errores.
+
+La consecuencia de mantenimiento es que una modificación en una fase puede afectar el orden de otra; además, las variables de estado transaccional conviven con la preparación del DTO. Es una concentración que eleva el costo de revisión, pero no concluyo que haya que fragmentarla automáticamente: la coordinación de un único caso de uso transaccional sí pertenece al servicio.
+
+Si se decide refactorizarla más adelante, el límite más prudente sería extraer preparación pura de líneas/DTO, sin mover conexión, bloqueos, validaciones previas a escritura, rollback ni commit. Hacer una extracción amplia de la transacción podría ocultar el orden que protege sus invariantes.
+
+**Archivos que podría requerir una extracción acotada:** el servicio; eventualmente sus pruebas si se busca caracterizar una función extraída.  
+**Riesgo:** medio.  
+**Pruebas existentes:** importes exactos en `pedidos.servicio.test.ts:139`, agrupación en `pedidos.servicio.test.ts:252` e `pedidos.integration.ts:647`; rollback real en `pedidos.integration.ts:898`, concurrencia en `pedidos.integration.ts:959` y bloqueo por desactivación en `pedidos.integration.ts:1062`.  
+**Pruebas adicionales:** no para una extracción estrictamente mecánica; sí sería conveniente agregar caracterización si cambia la distribución de fases o el flujo de datos.
+
+### Primera refactorización propuesta
+
+**CS01: simplificar el manejo de errores de validación.**
+
+- **Objetivo:** eliminar un bloque sin efecto y hacer explícita la propagación natural del error.
+- **Alcance:** reemplazar el `try/catch` por la asignación directa; no cambiar el orden de validación ni conexión.
+- **Comportamiento idéntico:** mismos errores de validación y misma garantía de no conectar ante entrada inválida.
+- **Pruebas:** `npm.cmd test -- --run tests/pedidos.servicio.test.ts`, `npm.cmd run typecheck` y `npm.cmd test`.
+- **Criterios de aceptación:** pruebas aprobadas; validación sigue ocurriendo antes de `pool.connect()`; ningún cambio en códigos de error.
+- **Commit propuesto:** `refactor(api): eliminar catch redundante en confirmacion de pedidos`
+
+### Segunda refactorización propuesta
+
+**CS02: quitar `pedidoId` de las operaciones pendientes.**
+
+- **Objetivo:** eliminar estado sin lector y reducir la estructura interna al mínimo que realmente usa el descuento.
+- **Alcance:** quitar la declaración y asignación del campo; preservar cooperativa, líneas, orden de productos y fase de descuento.
+- **Comportamiento idéntico:** mismos pedidos, líneas históricas, importes, orden de bloqueos/descuentos, respuesta y límites transaccionales.
+- **Pruebas:** `npm.cmd test -- --run tests/pedidos.servicio.test.ts`, `npm.cmd run typecheck` y `npm.cmd test`. La integración completa sería una comprobación adicional de aceptación cuando se ejecute en el entorno de pruebas habilitado; no la ejecuté en este diagnóstico.
+- **Criterios de aceptación:** pruebas aprobadas; ningún cambio en argumentos o secuencia de `descontarStock`; misma respuesta DTO.
+- **Commit propuesto:** `refactor(api): eliminar pedidoId no utilizado de operaciones pendientes`
+
+Son cambios independientes: se pueden revisar y confirmar en commits separados, como requiere la actividad. Ninguno justifica modificar pruebas para acomodar la implementación.
+
+### Hallazgos descartados o discutibles
+
+- Los bucles separados para validar existencia/actividad, verificar stock y construir pedidos no son duplicación evidente: cubren fases distintas y la comprobación previa a escritura es una garantía relevante.
+- El ordenamiento al procesar descuentos puede parecer redundante porque las líneas ya se ordenaron. No recomiendo quitarlo: mantiene explícito el orden de adquisición/actualización y protege una invariante de concurrencia.
+- La segunda comprobación de que exista el producto en el mapa parece defensiva e inalcanzable bajo el flujo actual. No recomiendo eliminarla solo por redundancia o cobertura.
+- `Number.isFinite` después de `Number.isInteger` en algunas validaciones puede parecer redundante por las semánticas actuales de JavaScript. No la propongo retirar: la defensa es clara y eliminarla no aporta una mejora de mantenimiento suficiente.
+- Las banderas de transacción y los manejos diferenciados de `BEGIN`, `COMMIT`, `ROLLBACK` y liberación no son ruido descartable. El contrato documenta el caso incierto del commit y la conservación del error de negocio.
+
+### Riesgos y comprobaciones necesarias
+
+Cualquier implementación posterior debe conservar los invariantes especificados en la solicitud, especialmente la identidad y carrito validados antes de conectar, las comprobaciones de roles en PostgreSQL, una conexión por transacción, el orden de bloqueos, la validación completa antes de escribir, la agrupación por cooperativa, los importes `BigInt`, los precios históricos, el descuento defensivo, la atomicidad, los códigos de error, el DTO y la política de rollback/descarte ante fallos. No se debe añadir reintento automático ni simplificar el control transaccional.
+
+La línea base de 138 pruebas ordinarias, 31 pruebas del servicio, 32 de integración, 100 del frontend y las coberturas indicadas se toma de la solicitud y la documentación consultada; **no se volvió a ejecutar ni validar durante este análisis**.

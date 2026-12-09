@@ -6,9 +6,10 @@ import type { Pool } from "pg";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { crearApp } from "../../src/app.js";
-import { cerrarPool, crearPool } from "../../src/config/baseDatos.js";
+import { cerrarPool } from "../../src/config/baseDatos.js";
 import { cargarEntorno } from "../../src/config/entorno.js";
 import { crearRepositorioProductos } from "../../src/repositorios/productos.repositorio.js";
+import { crearPoolIntegracion } from "./poolIntegracion.js";
 
 type ProductoRespuesta = {
   id: number;
@@ -77,6 +78,7 @@ let aplicacion: ReturnType<typeof crearApp>;
 let idPuna: number;
 let idQuebrada: number;
 let idComprador: number;
+const limiteHttp = { response: 20000, deadline: 20000 };
 
 function cargarConfiguracionIntegracion() {
   let variables: Readonly<Record<string, string | undefined>>;
@@ -120,7 +122,8 @@ async function consultarPagina(
 ): Promise<{ status: number; productos: ProductoRespuesta[] }> {
   const consulta = request(aplicacion).get("/api/productos")
     .query({ cooperativaId });
-  const respuesta = await (pagina === undefined ? consulta : consulta.query({ pagina }));
+  const respuesta = await (pagina === undefined ? consulta : consulta.query({ pagina }))
+    .timeout(limiteHttp);
 
   return {
     status: respuesta.status,
@@ -130,7 +133,7 @@ async function consultarPagina(
 
 beforeAll(async () => {
   const configuracion = cargarConfiguracionIntegracion();
-  pool = crearPool(configuracion);
+  pool = crearPoolIntegracion(configuracion);
 
   try {
     const identidad = await pool.query<{ base: string; usuario: string }>(
@@ -199,8 +202,16 @@ beforeAll(async () => {
     );
 
     aplicacion = crearApp(crearRepositorioProductos(pool));
-  } catch {
-    await cerrarPool(pool).catch(() => undefined);
+  } catch (error) {
+    try {
+      await cerrarPool(pool);
+    } catch (errorCierre) {
+      pool = undefined;
+      throw new AggregateError(
+        [error, errorCierre],
+        "Fallaron la preparación de catálogo y el cierre del pool.",
+      );
+    }
     pool = undefined;
     throw new Error(
       "No se pudo preparar la integración; verificar PostgreSQL, la identidad de la base y el seed.",
@@ -341,10 +352,12 @@ describe("GET /api/productos con PostgreSQL real", () => {
   it("responde 404 para el comprador y para un ID de cooperativa inexistente", async () => {
     const comprador = await request(aplicacion)
       .get("/api/productos")
-      .query({ cooperativaId: idComprador });
+      .query({ cooperativaId: idComprador })
+      .timeout(limiteHttp);
     const inexistente = await request(aplicacion)
       .get("/api/productos")
-      .query({ cooperativaId: 2_147_483_647 });
+      .query({ cooperativaId: 2_147_483_647 })
+      .timeout(limiteHttp);
 
     expect(comprador.status).toBe(404);
     expect(comprador.body).toEqual({ error: "Cooperativa no encontrada" });
@@ -353,10 +366,11 @@ describe("GET /api/productos con PostgreSQL real", () => {
   });
 
   it("responde 400 sin cooperativaId o con página negativa", async () => {
-    const sinCooperativa = await request(aplicacion).get("/api/productos");
+    const sinCooperativa = await request(aplicacion).get("/api/productos").timeout(limiteHttp);
     const paginaNegativa = await request(aplicacion)
       .get("/api/productos")
-      .query({ cooperativaId: idPuna, pagina: -1 });
+      .query({ cooperativaId: idPuna, pagina: -1 })
+      .timeout(limiteHttp);
 
     expect(sinCooperativa.status).toBe(400);
     expect(sinCooperativa.body).toEqual({ error: "cooperativaId inválido" });

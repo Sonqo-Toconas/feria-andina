@@ -4,8 +4,13 @@ import { pathToFileURL } from "node:url";
 import { crearApp } from "./app.js";
 import { cerrarPool, crearPool, verificarConexion } from "./config/baseDatos.js";
 import { cargarEntorno } from "./config/entorno.js";
+import type { ResolverIdentidadAutenticada } from "./middleware/pedidos.middleware.js";
+import { crearRepositorioPedidos } from "./repositorios/pedidos.repositorio.js";
 import { crearRepositorioProductos } from "./repositorios/productos.repositorio.js";
+import { crearServicioPedidos } from "./servicios/pedidos.servicio.js";
 import type { Pool } from "pg";
+
+const resolverIdentidadSinAutenticacion: ResolverIdentidadAutenticada = () => null;
 
 async function cerrarRecursos(servidor: Server | undefined, pool: Pool): Promise<void> {
   try {
@@ -36,7 +41,14 @@ async function iniciarServidor(): Promise<void> {
     await verificarConexion(poolCreado);
 
     const repositorioProductos = crearRepositorioProductos(poolCreado);
-    servidor = createServer(crearApp(repositorioProductos));
+    const servicioPedidos = crearServicioPedidos(
+      poolCreado,
+      crearRepositorioPedidos(),
+    );
+    servidor = createServer(crearApp(repositorioProductos, {
+      servicioPedidos,
+      resolverIdentidad: resolverIdentidadSinAutenticacion,
+    }));
     await new Promise<void>((resolver, rechazar) => {
       const manejarErrorDeInicio = (error: Error) => rechazar(error);
       servidor?.once("error", manejarErrorDeInicio);

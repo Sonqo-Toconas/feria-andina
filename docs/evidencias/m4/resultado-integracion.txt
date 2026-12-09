@@ -1,0 +1,206 @@
+=== M4.8 EJECUCION REAL ===
+
+miércoles, 9 de diciembre de 2026 06:08:47
+
+=== POSTGRESQL ANTES ===
+ current_database  | current_user 
+-------------------+--------------
+ feria_andina_test | feria_test
+(1 fila)
+
+ usuarios | productos | pedidos | detalles 
+----------+-----------+---------+----------
+        3 |        31 |       0 |        0
+(1 fila)
+
+
+=== TYPECHECK ===
+npm notice run feria-andina-api@0.1.0 typecheck
+npm notice run tsc --project tsconfig.json --noEmit
+
+=== BUILD ===
+npm notice run feria-andina-api@0.1.0 build
+npm notice run tsc --project tsconfig.build.json
+
+=== TESTS ORDINARIOS ===
+npm notice run feria-andina-api@0.1.0 test
+npm notice run vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/api[39m
+
+ [32mÔ£ô[39m tests/pedidos.repositorio.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32mÔ£ô[39m tests/importes.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.validacion.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32mÔ£ô[39m tests/entorno.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.servicio.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32mÔ£ô[39m tests/app.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 62[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.http.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 143[2mms[22m[39m
+ [32mÔ£ô[39m tests/productos.test.ts [2m([22m[2m44 tests[22m[2m)[22m[32m 145[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m      Tests [22m [1m[32m138 passed[39m[22m[90m (138)[39m
+[2m   Start at [22m 06:08:52
+[2m   Duration [22m 721ms[2m (import 64%, tests 26%, transform 6%, worker 4%)[22m
+
+
+=== INTEGRACION POSTGRESQL ===
+npm notice run feria-andina-api@0.1.0 test:integration
+npm notice run vitest run --config vitest.integracion.config.ts
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/api[39m
+
+ [32mÔ£ô[39m tests/integracion/pedidos.integration.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 507[2mms[22m[39m
+ [32mÔ£ô[39m tests/integracion/productos.integration.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 159[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m32 passed[39m[22m[90m (32)[39m
+[2m   Start at [22m 06:08:56
+[2m   Duration [22m 2.36s[2m (import 56%, tests 33%, transform 11%, worker 1%)[22m
+
+Codigo de salida: 0
+
+=== POSTGRESQL DESPUES ===
+ current_database  | current_user 
+-------------------+--------------
+ feria_andina_test | feria_test
+(1 fila)
+
+ usuarios | productos | pedidos | detalles 
+----------+-----------+---------+----------
+        3 |        31 |       0 |        0
+(1 fila)
+
+
+=== GIT ===
+ M api/tests/integracion/productos.integration.ts
+ M api/vitest.integracion.config.ts
+ M docs/api-productos.md
+ M docs/backend.md
+ M docs/casos-borde-m4.md
+ M docs/implementacion-pedidos.md
+?? api/tests/integracion/pedidos.integration.ts
+?? api/tests/integracion/poolIntegracion.ts
+?? docs/integracion-pedidos.md
+ api/tests/integracion/productos.integration.ts | 32 ++++++++++++++++++--------
+ api/vitest.integracion.config.ts               |  8 ++++++-
+ docs/api-productos.md                          |  4 ++--
+ docs/backend.md                                |  7 ++++--
+ docs/casos-borde-m4.md                         | 11 +++++++++
+ docs/implementacion-pedidos.md                 |  8 +++++++
+ 6 files changed, 56 insertions(+), 14 deletions(-)
+
+=== CAMBIOS EN INTEGRACION DEL CATALOGO ===
+diff --git a/api/tests/integracion/productos.integration.ts b/api/tests/integracion/productos.integration.ts
+index fb7b7e4..26a0cc1 100644
+--- a/api/tests/integracion/productos.integration.ts
++++ b/api/tests/integracion/productos.integration.ts
+@@ -6,9 +6,10 @@ import type { Pool } from "pg";
+ import request from "supertest";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+ import { crearApp } from "../../src/app.js";
+-import { cerrarPool, crearPool } from "../../src/config/baseDatos.js";
++import { cerrarPool } from "../../src/config/baseDatos.js";
+ import { cargarEntorno } from "../../src/config/entorno.js";
+ import { crearRepositorioProductos } from "../../src/repositorios/productos.repositorio.js";
++import { crearPoolIntegracion } from "./poolIntegracion.js";
+ 
+ type ProductoRespuesta = {
+   id: number;
+@@ -77,6 +78,7 @@ let aplicacion: ReturnType<typeof crearApp>;
+ let idPuna: number;
+ let idQuebrada: number;
+ let idComprador: number;
++const limiteHttp = { response: 20000, deadline: 20000 };
+ 
+ function cargarConfiguracionIntegracion() {
+   let variables: Readonly<Record<string, string | undefined>>;
+@@ -120,7 +122,8 @@ async function consultarPagina(
+ ): Promise<{ status: number; productos: ProductoRespuesta[] }> {
+   const consulta = request(aplicacion).get("/api/productos")
+     .query({ cooperativaId });
+-  const respuesta = await (pagina === undefined ? consulta : consulta.query({ pagina }));
++  const respuesta = await (pagina === undefined ? consulta : consulta.query({ pagina }))
++    .timeout(limiteHttp);
+ 
+   return {
+     status: respuesta.status,
+@@ -130,7 +133,7 @@ async function consultarPagina(
+ 
+ beforeAll(async () => {
+   const configuracion = cargarConfiguracionIntegracion();
+-  pool = crearPool(configuracion);
++  pool = crearPoolIntegracion(configuracion);
+ 
+   try {
+     const identidad = await pool.query<{ base: string; usuario: string }>(
+@@ -199,8 +202,16 @@ beforeAll(async () => {
+     );
+ 
+     aplicacion = crearApp(crearRepositorioProductos(pool));
+-  } catch {
+-    await cerrarPool(pool).catch(() => undefined);
++  } catch (error) {
++    try {
++      await cerrarPool(pool);
++    } catch (errorCierre) {
++      pool = undefined;
++      throw new AggregateError(
++        [error, errorCierre],
++        "Fallaron la preparaci├│n de cat├ílogo y el cierre del pool.",
++      );
++    }
+     pool = undefined;
+     throw new Error(
+       "No se pudo preparar la integraci├│n; verificar PostgreSQL, la identidad de la base y el seed.",
+@@ -341,10 +352,12 @@ describe("GET /api/productos con PostgreSQL real", () => {
+   it("responde 404 para el comprador y para un ID de cooperativa inexistente", async () => {
+     const comprador = await request(aplicacion)
+       .get("/api/productos")
+-      .query({ cooperativaId: idComprador });
++      .query({ cooperativaId: idComprador })
++      .timeout(limiteHttp);
+     const inexistente = await request(aplicacion)
+       .get("/api/productos")
+-      .query({ cooperativaId: 2_147_483_647 });
++      .query({ cooperativaId: 2_147_483_647 })
++      .timeout(limiteHttp);
+ 
+     expect(comprador.status).toBe(404);
+     expect(comprador.body).toEqual({ error: "Cooperativa no encontrada" });
+@@ -353,10 +366,11 @@ describe("GET /api/productos con PostgreSQL real", () => {
+   });
+ 
+   it("responde 400 sin cooperativaId o con p├ígina negativa", async () => {
+-    const sinCooperativa = await request(aplicacion).get("/api/productos");
++    const sinCooperativa = await request(aplicacion).get("/api/productos").timeout(limiteHttp);
+     const paginaNegativa = await request(aplicacion)
+       .get("/api/productos")
+-      .query({ cooperativaId: idPuna, pagina: -1 });
++      .query({ cooperativaId: idPuna, pagina: -1 })
++      .timeout(limiteHttp);
+ 
+     expect(sinCooperativa.status).toBe(400);
+     expect(sinCooperativa.body).toEqual({ error: "cooperativaId inv├ílido" });
+diff --git a/docs/api-productos.md b/docs/api-productos.md
+index 5344147..63986ec 100644
+--- a/docs/api-productos.md
++++ b/docs/api-productos.md
+@@ -116,8 +116,8 @@ npm.cmd run test:integration
+ 
+ La suite carga exclusivamente `api/.env.test` mediante `parseEnv` de `node:util`; no carga `.env` ni usa variables heredadas de `process.env`. Crear `.env.test` localmente, fuera del control de versiones, con `NODE_ENV=test`, `DB_HOST=127.0.0.1`, `DB_PORT=5432`, `DB_NAME=feria_andina_test`, `DB_USER=feria_test` y los valores requeridos por `cargarEntorno` (`PORT`, `HOST` y `DB_PASSWORD`). No reutilizar la configuraci├│n de desarrollo. Antes de crear el pool, se validan expl├¡citamente entorno, host, puerto, base y usuario; despu├®s, la suite comprueba `current_database()` y `current_user`. La configuraci├│n incorrecta y los errores de preparaci├│n se comunican sin credenciales. Si falta el archivo o PostgreSQL no est├í disponible, la suite falla; nunca omite los casos.
+ 
+-La preparaci├│n obtiene los IDs por los correos ficticios del seed y verifica nombres, roles y cantidades de productos activos, inactivos y activos sin stock. Las consultas de preparaci├│n son de lectura. Los casos comprueban las p├íginas uno a tres de Puna Clara, el valor predeterminado de `pagina`, las p├íginas uno y dos de Quebrada Viva, los conjuntos de productos conocidos, orden ascendente de ID, ausencia de duplicados, separaci├│n por cooperativa, exclusi├│n de productos inactivos, productos activos sin stock, forma exacta del DTO y precios num├®ricos v├ílidos. Tambi├®n cubren comprador, cooperativa inexistente, par├ímetros ausentes/negativos y la p├ígina m├íxima de `INTEGER`. Supertest invoca Express en memoria, sin abrir un puerto HTTP fijo.
++La preparaci├│n obtiene los IDs por los correos ficticios del seed y verifica nombres, roles y cantidades de productos activos, inactivos y activos sin stock. Las consultas de preparaci├│n son de lectura. Los casos comprueban las p├íginas uno a tres de Puna Clara, el valor predeterminado de `pagina`, las p├íginas uno y dos de Quebrada Viva, los conjuntos de productos conocidos, orden ascendente de ID, ausencia de duplicados, separaci├│n por cooperativa, exclusi├│n de productos inactivos, productos activos sin stock, forma exacta del DTO y precios num├®ricos v├ílidos. Tambi├®n cubren comprador, cooperativa inexistente, par├ímetros ausentes/negativos y la p├ígina m├íxima de `INTEGER`. Supertest gestiona un servidor HTTP temporal para invocar Express; no hace falta iniciar manualmente Feria Andina ni reservar un puerto fijo.
+ 
+-En esta ejecuci├│n, `npm.cmd run test:integration` pas├│ **10 pruebas en 1 archivo** contra PostgreSQL. El primer intento encontr├│ que el orden en que el seed declara filas no debe tratarse como orden contractual de IDs; la expectativa se corrigi├│ para comparar los productos conocidos como conjunto, y la suite conserva la comprobaci├│n independiente de orden ascendente por ID. Adem├ís, `npm.cmd run typecheck`, `npm.cmd run build` y `npm.cmd test` finalizaron correctamente; las pruebas ordinarias pasaron **59 casos en 3 archivos** y no descubrieron el archivo de integraci├│n.
++Una ejecuci├│n anterior registrada de `npm.cmd run test:integration` pas├│ **10 pruebas en 1 archivo** contra PostgreSQL. El primer intento encontr├│ que el orden en que el seed declara filas no debe tratarse como orden contractual de IDs; la expectativa se corrigi├│ para comparar los productos conocidos como conjunto, y la suite conserva la comprobaci├│n independiente de orden ascendente por ID. En esta revisi├│n, `npm.cmd test` pas├│ **138 pruebas en 8 archivos**; `npm.cmd run typecheck` y `npm.cmd run build` finalizaron correctamente. Esta revisi├│n no ejecut├│ las pruebas de integraci├│n.
+ 
+ La integraci├│n requiere PostgreSQL local disponible, `api/.env.test` v├ílido y la base de pruebas ya inicializada con migraci├│n y seed. No crea ni limpia datos; no ejecutar mientras otro proceso modifica el seed. Sus resultados verifican el dataset presente, no sustituyen pruebas con otras versiones de PostgreSQL ni validan migraciones desde cero.
+\ No newline at end of file
+68c0d32 test: validate stock edge cases and document critical review
+dae8b29 feat: implement protected order confirmation endpoint
+1c9af1e feat: implement transactional order confirmation service
+65dff85 feat: add PostgreSQL orders and order details schema
+0349521 Merge pull request #1 from Sonqo-Toconas/m3/catalogo
+e7e2224 docs: complete M3 catalog documentation and critical review
+

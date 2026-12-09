@@ -1,0 +1,327 @@
+=== M4.15 SEGURIDAD RED ===
+
+miércoles, 9 de diciembre de 2026 07:24:02
+
+=== PRUEBAS DE REGRESION ===
+import { afterEach, describe, expect, it, vi } from "vitest";
+import request from "supertest";
+import { crearApp } from "../src/app.js";
+import type { ServicioPedidos } from "../src/servicios/pedidos.servicio.js";
+import type { IdentidadAutenticada, PedidoConfirmadoDto } from "../src/tipos/pedidos.js";
+import type { RepositorioProductos } from "../src/tipos/productos.js";
+
+const repositorioProductos: RepositorioProductos = {
+  existeCooperativa: async () => true,
+  listarActivos: async () => [
+    { id: 2, nombre: "Manta", precio: "62000.00", stock: 3 },
+  ],
+};
+
+const identidadComprador: IdentidadAutenticada = {
+  usuarioId: 31,
+  rol: "comprador",
+};
+
+const pedidoConfirmado: PedidoConfirmadoDto = {
+  id: 101,
+  compradorId: 31,
+  cooperativaId: 4,
+  estado: "recibido",
+  confirmadoEn: "2026-12-09T12:00:00.000Z",
+  preparadoEn: null,
+  entregadoEn: null,
+  moneda: "ARS",
+  lineas: [{
+    productoId: 2,
+    cantidad: 2,
+    precioUnitario: "62000.00",
+    subtotal: "124000.00",
+  }],
+  total: "124000.00",
+};
+
+const bodyValido = {
+  productos: [{ productoId: 2, cantidad: 2 }],
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function crearDependencias(
+  identidad: IdentidadAutenticada | null,
+  confirmarCarrito: ServicioPedidos["confirmarCarrito"] = async () => ({ pedidos: [] }),
+) {
+  const confirmarCarritoDoble = vi.fn(confirmarCarrito);
+  return {
+    dependencias: {
+      resolverIdentidad: () => identidad,
+      servicioPedidos: { confirmarCarrito: confirmarCarritoDoble },
+    },
+    confirmarCarritoDoble,
+  };
+}
+
+function respuestaError(codigo: string, mensaje: string) {
+  return { error: { code: codigo, message: mensaje, details: [] } };
+}
+
+function exigirEvento(
+  advertencia: ReturnType<typeof vi.spyOn>,
+  eventoEsperado: string,
+  estadoEsperado: number,
+): void {
+  expect(advertencia).toHaveBeenCalledOnce();
+  const argumentos = advertencia.mock.calls.flat();
+  expect(argumentos).toHaveLength(1);
+  expect(typeof argumentos[0]).toBe("string");
+
+  const evento = JSON.parse(argumentos[0] as string) as Record<string, unknown>;
+  expect(evento).toEqual({
+    evento: eventoEsperado,
+    metodo: "POST",
+    ruta: "/api/pedidos",
+    estado: estadoEsperado,
+    fecha: expect.any(String),
+  });
+  expect(new Date(evento.fecha as string).toISOString()).toBe(evento.fecha);
+}
+
+describe("registros de seguridad de POST /api/pedidos", () => {
+  it("SEG01: registra exactamente un evento cuando falta la identidad", async () => {
+    const advertencia = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { dependencias, confirmarCarritoDoble } = crearDependencias(null);
+
+    const respuesta = await request(crearApp(repositorioProductos, dependencias))
+      .post("/api/pedidos")
+      .send(bodyValido);
+
+    expect(respuesta.status).toBe(401);
+    expect(respuesta.body).toEqual(respuestaError(
+      "NO_AUTENTICADO",
+      "Se requiere autenticación.",
+    ));
+    expect(confirmarCarritoDoble).not.toHaveBeenCalled();
+    exigirEvento(advertencia, "ACCESO_NO_AUTENTICADO", 401);
+  });
+
+  it("SEG02: registra exactamente un evento para un rol cooperativa", async () => {
+    const advertencia = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { dependencias, confirmarCarritoDoble } = crearDependencias({
+      usuarioId: 4,
+      rol: "cooperativa",
+    });
+
+    const respuesta = await request(crearApp(repositorioProductos, dependencias))
+      .post("/api/pedidos")
+      .send(bodyValido);
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body).toEqual(respuestaError(
+      "ROL_NO_AUTORIZADO",
+      "No tienes permiso para realizar esta operación.",
+    ));
+    expect(confirmarCarritoDoble).not.toHaveBeenCalled();
+    exigirEvento(advertencia, "ACCESO_NO_AUTORIZADO", 403);
+  });
+
+  it("SEG03: no incluye marcadores sensibles en el evento de rechazo", async () => {
+    const advertencia = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { dependencias, confirmarCarritoDoble } = crearDependencias(null);
+    const marcadorAutorizacion = "SINTETICO_AUTH_HEADER_7F31";
+    const marcadorCookie = "SINTETICO_COOKIE_2A84";
+    const marcadorBody = "SINTETICO_BODY_9C16";
+
+    const respuesta = await request(crearApp(repositorioProductos, dependencias))
+      .post("/api/pedidos")
+      .set("Authorization", `Bearer ${marcadorAutorizacion}`)
+      .set("Cookie", `sesion=${marcadorCookie}`)
+      .send({ marcador: marcadorBody });
+
+    expect(respuesta.status).toBe(401);
+    expect(respuesta.body).toEqual(respuestaError(
+      "NO_AUTENTICADO",
+      "Se requiere autenticación.",
+    ));
+    expect(confirmarCarritoDoble).not.toHaveBeenCalled();
+    exigirEvento(advertencia, "ACCESO_NO_AUTENTICADO", 401);
+
+    const argumentosRegistrados = JSON.stringify(advertencia.mock.calls);
+    for (const marcador of [marcadorAutorizacion, marcadorCookie, marcadorBody]) {
+      expect(argumentosRegistrados).not.toContain(marcador);
+    }
+  });
+
+  it("SEG04: permite una solicitud autorizada sin emitir rechazo de acceso", async () => {
+    const advertencia = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const confirmarCarrito: ServicioPedidos["confirmarCarrito"] = async () => ({
+      pedidos: [pedidoConfirmado],
+    });
+    const { dependencias, confirmarCarritoDoble } = crearDependencias(
+      identidadComprador,
+      confirmarCarrito,
+    );
+
+    const respuesta = await request(crearApp(repositorioProductos, dependencias))
+      .post("/api/pedidos")
+      .send(bodyValido);
+
+    expect(respuesta.status).toBe(201);
+    expect(respuesta.body).toEqual({ data: { pedidos: [pedidoConfirmado] } });
+    expect(confirmarCarritoDoble).toHaveBeenCalledOnce();
+    expect(confirmarCarritoDoble).toHaveBeenCalledWith(identidadComprador, bodyValido);
+    expect(advertencia).not.toHaveBeenCalled();
+  });
+});
+
+=== DOCUMENTACION ===
+# Prueba RED de seguridad M4 — SEC03
+
+- Fecha: 2026-12-09.
+- Rama verificada: `m4/calidad`.
+- Categoría: OWASP A09:2025 — Fallas en el registro y monitoreo de seguridad.
+- Severidad propuesta: baja.
+- Estado: pruebas de regresión RED creadas; corrección de producción pendiente.
+
+## Hallazgo
+
+La revisión complementaria de SEC03 confirmó que `validarIdentidadAutenticada` y `autorizarComprador`, en `api/src/middleware/pedidos.middleware.ts`, responden respectivamente HTTP 401 y 403 sin emitir un evento de seguridad. La inspección de la ruta y de `app.ts` no encontró otro mecanismo de registro para esos rechazos. La configuración actual del servidor no habilita autenticación real y falla cerrado ante solicitudes sin identidad.
+
+El hallazgo es registro insuficiente de eventos de seguridad. No se afirma un bypass de autenticación, acceso no autorizado ni exposición de datos. El impacto observado es una menor capacidad para detectar y analizar intentos de acceso rechazados; la prioridad es baja y el riesgo depende también de la telemetría externa, que no se inspeccionó.
+
+Referencia: [OWASP Top 10:2025 — A09 en español](https://top10.owasp.org/2025/es/A09_2025-Security_Logging_and_Alerting_Failures/).
+
+## Contrato propuesto
+
+Cada rechazo debe llamar `console.warn` una sola vez, con un único argumento JSON serializado. Método y ruta son valores canónicos definidos por el servidor, no derivados de cadenas arbitrarias del cliente.
+
+| Rechazo | `evento` | `metodo` | `ruta` | `estado` |
+|---|---|---|---|---:|
+| Identidad ausente o inválida | `ACCESO_NO_AUTENTICADO` | `POST` | `/api/pedidos` | 401 |
+| Rol no autorizado | `ACCESO_NO_AUTORIZADO` | `POST` | `/api/pedidos` | 403 |
+
+Ambos eventos incluyen `fecha` como timestamp ISO válido. No deben registrar contraseñas, tokens, cookies, cabeceras de autenticación, body, query string, mensajes internos de excepciones ni datos personales innecesarios. No se requieren dependencias adicionales.
+
+## Pruebas creadas
+
+`api/tests/pedidos.seguridad.test.ts` usa Vitest, Supertest, `crearApp`, un repositorio de productos simulado y un servicio de pedidos simulado. Intercepta `console.warn` y restaura los mocks después de cada prueba.
+
+- **SEG01:** falta identidad; verifica 401, contrato de error, que el servicio no se invoque y exige exactamente un evento 401 con esquema y fecha válidos.
+- **SEG02:** rol cooperativa; verifica 403, contrato de error, que el servicio no se invoque y exige exactamente un evento 403 con esquema y fecha válidos.
+- **SEG03:** usa marcadores sintéticos en autorización, cookie y body; conserva el rechazo 401, exige el evento y comprueba que los marcadores no aparezcan en los argumentos registrados.
+- **SEG04:** identidad compradora; verifica respuesta 201 conforme al DTO, invocación del servicio y ausencia de eventos de rechazo.
+
+## Evidencia de ejecución
+
+Antes de editar, Git indicó rama `m4/calidad` y árbol limpio. SHA256 previo de `api/src/middleware/pedidos.middleware.ts`:
+
+`449ea560bfe6d20f9269d7e4a1bbb28aed9b30f4412b8e08f70b5657de89c07c`
+
+Línea base ejecutada desde `api/`:
+
+| Comando | Resultado |
+|---|---|
+| `npm.cmd run typecheck` | Aprobado. |
+| `npm.cmd test` | Aprobado: 8 archivos y 138 pruebas. |
+
+Prueba RED ejecutada desde `api/`:
+
+| Comando | Resultado |
+|---|---|
+| `npm.cmd run typecheck` | Aprobado; no hubo errores de tipado. |
+| `npm.cmd test -- --run tests/pedidos.seguridad.test.ts` | 4 pruebas: SEG01, SEG02 y SEG03 fallaron; SEG04 aprobó. El comando terminó con código 1 por las tres fallas esperadas. |
+
+Las tres fallas informaron que `console.warn` recibió cero llamadas. Las comprobaciones de rechazo y preparación HTTP llegaron a sus aserciones; no se observaron fallas de configuración, tipado ni DTO. SEG04 confirmó el flujo autorizado esperado.
+
+## Pendiente y alcance
+
+La implementación de los eventos sigue pendiente. En esta actividad no se modificó código de producción, pruebas anteriores ni la auditoría/evidencia original P028; no se instalaron dependencias ni se accedió a PostgreSQL o credenciales. La prueba RED no demuestra vulnerabilidad de autenticación: registra exclusivamente la brecha de observabilidad descrita.
+
+=== HASH DEL MIDDLEWARE ===
+
+Algorithm : SHA256
+Hash      : 449EA560BFE6D20F9269D7E4A1BBB28AED9B30F4412B8E08F70B5657DE89C07C
+Path      : D:\feria-andina\api\src\middleware\pedidos.middleware.ts
+
+
+=== TYPECHECK ===
+npm notice run feria-andina-api@0.1.0 typecheck
+npm notice run tsc --project tsconfig.json --noEmit
+Codigo de salida: 0
+
+=== PRUEBA RED ===
+npm notice run feria-andina-api@0.1.0 test
+npm notice run vitest run --run tests/pedidos.seguridad.test.ts
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/api[39m
+
+ [31mÔØ»[39m tests/pedidos.seguridad.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[32m 64[2mms[22m[39m
+   [31mÔØ»[39m registros de seguridad de POST /api/pedidos [2m(4)[22m
+[31m     [31m├ù[31m SEG01: registra exactamente un evento cuando falta la identidad[39m[32m 34[2mms[22m[39m
+[31m     [31m├ù[31m SEG02: registra exactamente un evento para un rol cooperativa[39m[32m 6[2mms[22m[39m
+[31m     [31m├ù[31m SEG03: no incluye marcadores sensibles en el evento de rechazo[39m[32m 4[2mms[22m[39m
+     [32mÔ£ô[39m SEG04: permite una solicitud autorizada sin emitir rechazo de acceso[32m 19[2mms[22m[39m
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ» Failed Tests 3 ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»
+
+ FAIL  tests/pedidos.seguridad.test.ts > registros de seguridad de POST /api/pedidos > SEG01: registra exactamente un evento cuando falta la identidad
+AssertionError: expected "warn" to be called once, but got 0 times
+ ÔØ» exigirEvento tests/pedidos.seguridad.test.ts:69:23
+     67|   estadoEsperado: number,
+     68| ): void {
+     69|   expect(advertencia).toHaveBeenCalledOnce();
+       |                       ^
+     70|   const argumentos = advertencia.mock.calls.flat();
+     71|   expect(argumentos).toHaveLength(1);
+ ÔØ» tests/pedidos.seguridad.test.ts:100:5
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[1/3]ÔÄ»
+
+ FAIL  tests/pedidos.seguridad.test.ts > registros de seguridad de POST /api/pedidos > SEG02: registra exactamente un evento para un rol cooperativa
+AssertionError: expected "warn" to be called once, but got 0 times
+ ÔØ» exigirEvento tests/pedidos.seguridad.test.ts:69:23
+     67|   estadoEsperado: number,
+     68| ): void {
+     69|   expect(advertencia).toHaveBeenCalledOnce();
+       |                       ^
+     70|   const argumentos = advertencia.mock.calls.flat();
+     71|   expect(argumentos).toHaveLength(1);
+ ÔØ» tests/pedidos.seguridad.test.ts:120:5
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[2/3]ÔÄ»
+
+ FAIL  tests/pedidos.seguridad.test.ts > registros de seguridad de POST /api/pedidos > SEG03: no incluye marcadores sensibles en el evento de rechazo
+AssertionError: expected "warn" to be called once, but got 0 times
+ ÔØ» exigirEvento tests/pedidos.seguridad.test.ts:69:23
+     67|   estadoEsperado: number,
+     68| ): void {
+     69|   expect(advertencia).toHaveBeenCalledOnce();
+       |                       ^
+     70|   const argumentos = advertencia.mock.calls.flat();
+     71|   expect(argumentos).toHaveLength(1);
+ ÔØ» tests/pedidos.seguridad.test.ts:142:5
+
+ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»ÔÄ»[3/3]ÔÄ»
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 07:24:04
+[2m   Duration [22m 613ms[2m (import 72%, tests 15%, transform 12%, worker 2%)[22m
+
+Codigo de salida: 1
+
+=== GIT ===
+?? api/tests/pedidos.seguridad.test.ts
+?? docs/correccion-seguridad-m4.md
+ee8d2e6 docs: audit dependencies secrets and OWASP security
+4c19ded docs: complete critical PR review and edge case validation
+32db286 refactor: remove unused pending order field
+cec8a1f refactor: remove redundant order validation catch
+9d5a285 test: configure backend coverage and document baseline
+50ab464 test: add PostgreSQL order integration and concurrency tests
+68c0d32 test: validate stock edge cases and document critical review
+dae8b29 feat: implement protected order confirmation endpoint
+1c9af1e feat: implement transactional order confirmation service
+65dff85 feat: add PostgreSQL orders and order details schema
+
