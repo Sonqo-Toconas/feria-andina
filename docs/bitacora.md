@@ -287,3 +287,19 @@ La verificación final documentada registra 142 pruebas ordinarias de backend, 3
 El workflow de GitHub Actions aprobó en la ejecución inicial. La ejecución RED falló por la expectativa alterada intencionalmente en una prueba frontend, mientras backend aprobó sus 142 pruebas y frontend registró 99 aprobadas y una fallida. Tras revertir el cambio, GREEN aprobó instalación, lint, typecheck, tests y build en ambos paquetes, con 242 pruebas ordinarias.
 
 Se utilizó `/describir-pr`, pero su primera respuesta no tuvo acceso al diff ni al historial y no se considera una descripción satisfactoria. La limitación de `npm run check` en la instalación limpia y el estado pendiente de la integración PostgreSQL se conservan en la [bitácora M5](bitacora-m5.md). CI no ejecuta pruebas PostgreSQL ni despliega la aplicación.
+
+---
+
+## Registro 008 — Cierre del MVP M6
+
+- Fecha: 10/12/2026.
+- Módulo: M6 — Proyecto integrador.
+- Rama informada: `m6/mvp`.
+
+Se completó el MVP para comprador y cooperativa: autenticación por sesión, gestión de productos, carrito y confirmación de pedidos, historial y transiciones de estado, y resumen de ventas. La grabación de la demo también fue completada, según confirmación del desarrollador.
+
+La verificación final comunicada registra 161 pruebas backend en 15 archivos, 109 frontend en 10 archivos y 33 de integración PostgreSQL en 2 archivos: 303 pruebas aprobadas. Lint, typecheck y build finalizaron correctamente; los tres comandos de verificación terminaron con código 0 y `git diff --check` no reportó errores. El detalle se conserva en [Bitácora M6](bitacora-m6.md) y [evidencia final](evidencias/m6/verificacion-final.txt).
+
+Durante el avance de pedidos se detectó un error al marcar un pedido como preparado. La causa fue dejar `estado='preparado'` sin su `preparado_en` correspondiente, combinación rechazada por `pedidos_fechas_estado_coherentes_ck`. P041 corrigió la escritura conjunta del estado y la fecha en un único `UPDATE`. La prueba de integración añadida verifica la transición contra PostgreSQL, la fecha persistida y conservada al entregar, además del rechazo de pedidos ajenos, saltos y retrocesos.
+
+El workflow de CI quedó configurado para `pull_request` y `push` a `main`, con gates de instalación, lint, typecheck, pruebas ordinarias y build en API y web. La suite PostgreSQL se ejecuta por separado; CI no realiza despliegues. No se registran aquí duraciones de trabajo, estimaciones personales ni el contenido exacto del video porque esos datos no fueron proporcionados.

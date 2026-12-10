@@ -4,13 +4,19 @@ import { pathToFileURL } from "node:url";
 import { crearApp } from "./app.js";
 import { cerrarPool, crearPool, verificarConexion } from "./config/baseDatos.js";
 import { cargarEntorno } from "./config/entorno.js";
-import type { ResolverIdentidadAutenticada } from "./middleware/pedidos.middleware.js";
+import { crearResolvedorIdentidad } from "./autenticacion/autenticacion.middleware.js";
+import { crearRepositorioAutenticacion } from "./autenticacion/autenticacion.repositorio.js";
+import { crearServicioAutenticacion } from "./autenticacion/autenticacion.servicio.js";
 import { crearRepositorioPedidos } from "./repositorios/pedidos.repositorio.js";
+import { crearRepositorioGestionPedidos } from "./repositorios/pedidos-gestion.repositorio.js";
 import { crearRepositorioProductos } from "./repositorios/productos.repositorio.js";
+import { crearRepositorioGestionProductos } from "./repositorios/productos-gestion.repositorio.js";
+import { crearRepositorioVentas } from "./repositorios/ventas.repositorio.js";
 import { crearServicioPedidos } from "./servicios/pedidos.servicio.js";
+import { crearServicioGestionPedidos } from "./servicios/pedidos-gestion.servicio.js";
+import { crearServicioGestionProductos } from "./servicios/productos-gestion.servicio.js";
+import { crearServicioVentas } from "./servicios/ventas.servicio.js";
 import type { Pool } from "pg";
-
-const resolverIdentidadSinAutenticacion: ResolverIdentidadAutenticada = () => null;
 
 async function cerrarRecursos(servidor: Server | undefined, pool: Pool): Promise<void> {
   try {
@@ -41,13 +47,34 @@ async function iniciarServidor(): Promise<void> {
     await verificarConexion(poolCreado);
 
     const repositorioProductos = crearRepositorioProductos(poolCreado);
+    const servicioAutenticacion = crearServicioAutenticacion(
+      crearRepositorioAutenticacion(poolCreado),
+    );
+    const resolverIdentidad = crearResolvedorIdentidad(servicioAutenticacion);
+    const servicioGestionProductos = crearServicioGestionProductos(
+      crearRepositorioGestionProductos(poolCreado),
+    );
+    const servicioVentas = crearServicioVentas(crearRepositorioVentas(poolCreado));
     const servicioPedidos = crearServicioPedidos(
       poolCreado,
       crearRepositorioPedidos(),
     );
+    const servicioGestionPedidos = crearServicioGestionPedidos(
+      crearRepositorioGestionPedidos(poolCreado),
+    );
     servidor = createServer(crearApp(repositorioProductos, {
       servicioPedidos,
-      resolverIdentidad: resolverIdentidadSinAutenticacion,
+      resolverIdentidad,
+      servicioGestionPedidos,
+    }, {
+      servicio: servicioAutenticacion,
+      cookieSecure: configuracion.nodeEnv === "production",
+    }, {
+      servicio: servicioGestionProductos,
+      resolverIdentidad,
+    }, {
+      servicio: servicioVentas,
+      resolverIdentidad,
     }));
     await new Promise<void>((resolver, rechazar) => {
       const manejarErrorDeInicio = (error: Error) => rechazar(error);

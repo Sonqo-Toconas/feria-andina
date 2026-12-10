@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import TarjetaProducto from "./TarjetaProducto";
 import type { Producto } from "../tipos";
 
@@ -111,5 +111,19 @@ describe("TarjetaProducto", () => {
 
     expect(screen.getByText("Sin stock")).toBeInTheDocument();
     expect(screen.queryByText(/^Precio:/)).not.toBeInTheDocument();
+  });
+
+  it("expone la acción de carrito solo cuando se proporciona y la limita por stock", () => {
+    const alAgregar = vi.fn();
+    render(<TarjetaProducto producto={productoDePrueba} alAgregar={alAgregar} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Agregar al carrito" }));
+    expect(alAgregar).toHaveBeenCalledWith(productoDePrueba);
+
+    const { rerender } = render(
+      <TarjetaProducto producto={{ ...productoDePrueba, stock: 0 }} alAgregar={alAgregar} />,
+    );
+    expect(screen.getAllByRole("button", { name: "Agregar al carrito" }).at(-1)).toBeDisabled();
+    rerender(<TarjetaProducto producto={productoDePrueba} />);
   });
 });

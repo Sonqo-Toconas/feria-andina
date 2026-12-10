@@ -10,6 +10,7 @@ import type { ParsedQs } from "qs";
 import { esErrorNegocioPedido } from "../errores/pedidos.errores.js";
 import type { ServicioPedidos } from "../servicios/pedidos.servicio.js";
 import type { CodigoErrorPedido, IdentidadAutenticada } from "../tipos/pedidos.js";
+import type { ServicioGestionPedidos } from "../tipos/pedidos-gestion.js";
 
 const MAXIMO_ENTERO_POSTGRES = 2_147_483_647;
 const LIMITE_BODY_BYTES = 32_768;
@@ -42,6 +43,7 @@ export type ResolverIdentidadAutenticada = (
 export interface DependenciasPedidosHttp {
   servicioPedidos: ServicioPedidos;
   resolverIdentidad: ResolverIdentidadAutenticada;
+  servicioGestionPedidos?: ServicioGestionPedidos;
 }
 
 const erroresNegocio: Record<
@@ -169,6 +171,27 @@ export const autorizarComprador: ManejadorPedidos = (
   siguiente,
 ) => {
   if (respuesta.locals.identidadAutenticada?.rol !== "comprador") {
+    registrarEventoRechazoAcceso({
+      evento: "ACCESO_NO_AUTORIZADO",
+      estado: 403,
+    });
+    responderError(
+      respuesta,
+      403,
+      "ROL_NO_AUTORIZADO",
+      "No tienes permiso para realizar esta operación.",
+    );
+    return;
+  }
+  siguiente();
+};
+
+export const autorizarCooperativa: ManejadorPedidos = (
+  _solicitud,
+  respuesta,
+  siguiente,
+) => {
+  if (respuesta.locals.identidadAutenticada?.rol !== "cooperativa") {
     registrarEventoRechazoAcceso({
       evento: "ACCESO_NO_AUTORIZADO",
       estado: 403,

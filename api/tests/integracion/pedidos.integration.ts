@@ -12,8 +12,12 @@ import { cargarEntorno } from "../../src/config/entorno.js";
 import { ErrorNegocioPedido } from "../../src/errores/pedidos.errores.js";
 import type { ResolverIdentidadAutenticada } from "../../src/middleware/pedidos.middleware.js";
 import { crearRepositorioPedidos } from "../../src/repositorios/pedidos.repositorio.js";
+import { crearRepositorioGestionPedidos } from "../../src/repositorios/pedidos-gestion.repositorio.js";
 import { crearRepositorioProductos } from "../../src/repositorios/productos.repositorio.js";
+import { crearRepositorioVentas } from "../../src/repositorios/ventas.repositorio.js";
 import { crearServicioPedidos } from "../../src/servicios/pedidos.servicio.js";
+import { crearServicioGestionPedidos } from "../../src/servicios/pedidos-gestion.servicio.js";
+import { crearServicioVentas } from "../../src/servicios/ventas.servicio.js";
 import type {
   IdentidadAutenticada,
   PedidoConfirmadoDto,
@@ -343,6 +347,22 @@ function crearAplicacion(identidad: IdentidadAutenticada) {
   const servicio = instrumentarServicio(crearServicioPedidos(pool, crearRepositorioPedidos()));
   return crearApp(crearRepositorioProductos(pool), {
     servicioPedidos: servicio,
+    resolverIdentidad,
+  });
+}
+
+function crearAplicacionGestion(identidad: IdentidadAutenticada) {
+  if (!pool) throw new Error("Pool no preparado.");
+  const resolverIdentidad: ResolverIdentidadAutenticada = () => identidad;
+  const repositorioGestionPedidos = crearRepositorioGestionPedidos(pool);
+  const servicioGestionPedidos = crearServicioGestionPedidos(repositorioGestionPedidos);
+  const servicioVentas = crearServicioVentas(crearRepositorioVentas(pool));
+  return crearApp(crearRepositorioProductos(pool), {
+    servicioPedidos: crearServicioPedidos(pool, crearRepositorioPedidos()),
+    resolverIdentidad,
+    servicioGestionPedidos,
+  }, undefined, undefined, {
+    servicio: servicioVentas,
     resolverIdentidad,
   });
 }
@@ -1412,6 +1432,98 @@ describe("POST /api/pedidos con PostgreSQL real", () => {
         "productos_stock_no_negativo",
         "El stock negativo no fue rechazado.",
       );
+    });
+  });
+});
+
+describe("PATCH /api/pedidos/:id/estado con PostgreSQL real", () => {
+  it("avanza estados, registra fechas y actualiza las ventas de la cooperativa propietaria", async () => {
+    const comprador = await crearCuenta("comprador", "Estado pedido");
+    const cooperativa = await crearCuenta("cooperativa", "Estado pedido propietaria");
+    const otraCooperativa = await crearCuenta("cooperativa", "Estado pedido ajena");
+    const producto = await crearProducto(cooperativa, "Producto para entrega", "12.50", 2);
+
+    const confirmacion = await request(crearAplicacion({ usuarioId: comprador, rol: "comprador" }))
+      .post("/api/pedidos")
+      .send({ productos: [{ productoId: producto, cantidad: 2 }] })
+      .timeout(limiteHttp);
+
+    expect(confirmacion.status).toBe(201);
+    const pedidoId = (confirmacion.body.data.pedidos as PedidoConfirmadoDto[])[0]?.id;
+    expect(pedidoId).toBeTypeOf("number");
+
+    const appPropietaria = crearAplicacionGestion({ usuarioId: cooperativa, rol: "cooperativa" });
+    const appAjena = crearAplicacionGestion({ usuarioId: otraCooperativa, rol: "cooperativa" });
+    const ajena = await request(appAjena)
+      .patch(`/api/pedidos/${pedidoId}/estado`)
+      .send({ estado: "preparado" })
+      .timeout(limiteHttp);
+    expect(ajena.status).toBe(404);
+
+    const saltoInvalido = await request(appPropietaria)
+      .patch(`/api/pedidos/${pedidoId}/estado`)
+      .send({ estado: "entregado" })
+      .timeout(limiteHttp);
+    expect(saltoInvalido.status).toBe(409);
+
+    const preparado = await request(appPropietaria)
+      .patch(`/api/pedidos/${pedidoId}/estado`)
+      .send({ estado: "preparado" })
+      .timeout(limiteHttp);
+    expect(preparado.status).toBe(200);
+    expect(preparado.body.data.pedido).toMatchObject({
+      id: pedidoId,
+      cooperativaId: cooperativa,
+      estado: "preparado",
+    });
+    expect(preparado.body.data.pedido.preparadoEn).toBeTypeOf("string");
+    expect(preparado.body.data.pedido.entregadoEn).toBeNull();
+
+    const retrocesoInvalido = await request(appPropietaria)
+      .patch(`/api/pedidos/${pedidoId}/estado`)
+      .send({ estado: "recibido" })
+      .timeout(limiteHttp);
+    expect(retrocesoInvalido.status).toBe(409);
+
+    const entregado = await request(appPropietaria)
+      .patch(`/api/pedidos/${pedidoId}/estado`)
+      .send({ estado: "entregado" })
+      .timeout(limiteHttp);
+    expect(entregado.status).toBe(200);
+    expect(entregado.body.data.pedido).toMatchObject({
+      id: pedidoId,
+      estado: "entregado",
+    });
+    expect(entregado.body.data.pedido.preparadoEn).toBe(preparado.body.data.pedido.preparadoEn);
+    expect(entregado.body.data.pedido.entregadoEn).toBeTypeOf("string");
+
+    const persistido = await pool?.query<{
+      estado: string;
+      preparadoEn: Date;
+      entregadoEn: Date;
+    }>(
+      `SELECT estado,
+              preparado_en AS "preparadoEn",
+              entregado_en AS "entregadoEn"
+       FROM pedidos
+       WHERE id = $1 AND cooperativa_id = $2`,
+      [pedidoId, cooperativa],
+    );
+    expect(persistido?.rows[0]).toMatchObject({
+      estado: "entregado",
+      preparadoEn: new Date(entregado.body.data.pedido.preparadoEn),
+      entregadoEn: new Date(entregado.body.data.pedido.entregadoEn),
+    });
+
+    const ventas = await request(appPropietaria)
+      .get("/api/ventas?desde=2000-01-01&hasta=2100-01-01")
+      .timeout(limiteHttp);
+    expect(ventas.status).toBe(200);
+    expect(ventas.body.data).toMatchObject({
+      unidadesVendidas: "2",
+      importeTotal: "25.00",
+      productos: [{ productoId: producto, unidades: "2", importe: "25.00" }],
+      meses: [{ unidades: "2", importe: "25.00" }],
     });
   });
 });

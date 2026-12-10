@@ -1,6 +1,12 @@
 import express, { type ErrorRequestHandler } from "express";
 import { crearRutasPedidos } from "./rutas/pedidos.rutas.js";
 import { crearRutasProductos } from "./rutas/productos.rutas.js";
+import { crearRutasAutenticacion } from "./autenticacion/autenticacion.rutas.js";
+import type { ServicioAutenticacion } from "./autenticacion/tipos.js";
+import type { ServicioGestionProductos } from "./tipos/productos-gestion.js";
+import type { ResolverIdentidadAutenticada } from "./middleware/pedidos.middleware.js";
+import { crearRutasVentas } from "./rutas/ventas.rutas.js";
+import type { ServicioVentas } from "./tipos/ventas.js";
 import type { DependenciasPedidosHttp } from "./middleware/pedidos.middleware.js";
 import type { RepositorioProductos } from "./tipos/productos.js";
 
@@ -16,6 +22,15 @@ function esErrorDeTipo(error: unknown, tipoEsperado: string): boolean {
 export function crearApp(
   repositorioProductos: RepositorioProductos,
   dependenciasPedidos?: DependenciasPedidosHttp,
+  dependenciasAutenticacion?: { servicio: ServicioAutenticacion; cookieSecure: boolean },
+  dependenciasGestionProductos?: {
+    servicio: ServicioGestionProductos;
+    resolverIdentidad: ResolverIdentidadAutenticada;
+  },
+  dependenciasVentas?: {
+    servicio: ServicioVentas;
+    resolverIdentidad: ResolverIdentidadAutenticada;
+  },
 ) {
   const app = express();
 
@@ -27,7 +42,24 @@ export function crearApp(
     respuesta.status(200).json({ status: "ok" });
   });
 
-  app.use("/api", crearRutasProductos(repositorioProductos));
+  if (dependenciasAutenticacion) {
+    app.use(
+      "/api",
+      crearRutasAutenticacion(
+        dependenciasAutenticacion.servicio,
+        dependenciasAutenticacion.cookieSecure,
+      ),
+    );
+  }
+
+  app.use("/api", crearRutasProductos(repositorioProductos, dependenciasGestionProductos));
+
+  if (dependenciasVentas) {
+    app.use(
+      "/api",
+      crearRutasVentas(dependenciasVentas.servicio, dependenciasVentas.resolverIdentidad),
+    );
+  }
 
   app.use((_solicitud, respuesta) => {
     respuesta.status(404).json({ error: "Ruta no encontrada" });
