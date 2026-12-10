@@ -2,11 +2,211 @@ openapi: 3.0.3
 info:
   title: Feria Andina API
   version: 0.2.0
-  description: API implementada para salud, consulta del catálogo y confirmación de pedidos. El servidor todavía no integra autenticación real; POST /pedidos falla cerrado con 401.
+  description: Contrato de los endpoints implementados del MVP. La identidad se obtiene de la sesión del servidor; las rutas administrativas requieren una cooperativa autenticada.
 servers:
   - url: http://127.0.0.1:3001/api
     description: Servidor local de desarrollo
 paths:
+  /auth/login:
+    post:
+      summary: Iniciar sesión
+      description: Verifica credenciales contra el hash almacenado y crea una sesión expirable. El rol y el usuario nunca se aceptan desde el cliente. No crea cuentas.
+      operationId: iniciarSesion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Sesión creada; la cookie de sesión es opaca y no contiene identidad legible.
+          headers:
+            Set-Cookie:
+              description: Cookie HttpOnly, SameSite=Lax, Path=/api, Max-Age=28800, Secure en producción; la sesión también expira en el servidor a las 8 horas.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionResponse'
+        '401':
+          description: Credenciales o body inválidos; la respuesta no revela si existe el email.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Error interno al validar las credenciales.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /auth/me:
+    get:
+      summary: Consultar la sesión actual
+      operationId: obtenerSesion
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Identidad autenticada obtenida de la sesión del servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionResponse'
+        '401':
+          description: Sesión ausente, expirada o revocada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Error interno al consultar la sesión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /auth/logout:
+    post:
+      summary: Cerrar la sesión actual
+      description: Revoca la sesión si existe y siempre elimina la cookie del navegador.
+      operationId: cerrarSesion
+      responses:
+        '204':
+          description: Sesión cerrada; también se responde si ya había expirado.
+          headers:
+            Set-Cookie:
+              description: Cookie feria.sid eliminada con los mismos atributos Path y SameSite.
+              schema:
+                type: string
+        '500':
+          description: Error interno al revocar la sesión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /productos/propios:
+    get:
+      summary: Listar productos de la cooperativa autenticada
+      description: Incluye productos activos e inactivos para gestión. La identidad propietaria se obtiene de la sesión.
+      operationId: listarProductosPropios
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Productos propios de la página solicitada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [productos]
+                    properties:
+                      productos:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ProductoGestion'
+        '401':
+          description: Sesión no válida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: El usuario no tiene rol cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /productos/{productoId}:
+    parameters:
+      - name: productoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    patch:
+      summary: Actualizar un producto propio
+      operationId: actualizarProducto
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoActualizacion'
+      responses:
+        '200':
+          description: Producto actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoGestionResponse'
+        '400':
+          description: Identificador o cambios inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Sesión no válida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: El usuario no tiene rol cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Producto inexistente o perteneciente a otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+    delete:
+      summary: Dar de baja lógicamente un producto propio
+      operationId: desactivarProducto
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: Producto desactivado; no se elimina su historial.
+        '401':
+          description: Sesión no válida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: El usuario no tiene rol cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Producto inexistente o perteneciente a otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
   /health:
     get:
       summary: Comprobar disponibilidad HTTP
@@ -98,11 +298,69 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: Error interno del servidor
+    post:
+      summary: Crear un producto para la cooperativa autenticada
+      description: El servidor asigna la cooperativa propietaria desde la sesión.
+      operationId: crearProducto
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoNuevo'
+      responses:
+        '201':
+          description: Producto creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoGestionResponse'
+        '400':
+          description: Datos del producto inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Sesión no válida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: El usuario no tiene rol cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
   /pedidos:
+    get:
+      summary: Listar pedidos propios
+      description: Compradores reciben sus pedidos y cooperativas los suyos. El usuario y el rol se derivan de la sesión.
+      operationId: listarPedidos
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Pedidos del usuario autenticado ordenados por fecha descendente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidosResponse'
+        '401':
+          description: Sesión no válida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
     post:
       summary: Confirmar un carrito
-      description: Crea un pedido por cooperativa representada y confirma todos los pedidos y descuentos de stock en una única transacción. Los precios se obtienen de PostgreSQL y se devuelven como cadenas decimales. El servidor actual no conecta autenticación y responde 401; no se acepta la identidad desde el body.
+      description: Crea un pedido por cooperativa representada y confirma todos los pedidos y descuentos de stock en una única transacción. Los precios se obtienen de PostgreSQL y se devuelven como cadenas decimales. Requiere la cookie de sesión. No se acepta la identidad desde el body.
       operationId: confirmarCarrito
+      security:
+        - sessionCookie: []
       requestBody:
         required: true
         content:
@@ -144,7 +402,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PedidoErrorResponse'
         '401':
-          description: No hay una identidad autenticada válida; es la respuesta actual del servidor sin autenticación integrada.
+          description: No hay una identidad autenticada válida.
           content:
             application/json:
               schema:
@@ -185,8 +443,393 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PedidoErrorResponse'
+  /pedidos/{pedidoId}:
+    parameters:
+      - name: pedidoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    get:
+      summary: Consultar un pedido propio
+      description: Devuelve 404 si el pedido no existe o no pertenece a la identidad autenticada.
+      operationId: obtenerPedido
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Pedido y líneas con precios históricos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoResponse'
+        '401':
+          description: Sesión no válida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Pedido inexistente o ajeno al usuario.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /pedidos/{pedidoId}/estado:
+    parameters:
+      - name: pedidoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    patch:
+      summary: Avanzar el estado de un pedido propio
+      description: Solo la cooperativa propietaria puede avanzar un estado, estrictamente de recibido a preparado y luego a entregado.
+      operationId: avanzarEstadoPedido
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioEstadoPedido'
+      responses:
+        '200':
+          description: Pedido actualizado con marca temporal del nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoResponse'
+        '400':
+          description: Estado o body inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Sesión no válida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: El usuario no tiene rol cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Pedido inexistente o perteneciente a otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: La transición solicitada no es la siguiente transición permitida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /ventas:
+    get:
+      summary: Consultar el resumen de ventas
+      description: Devuelve totales por producto y mes para pedidos entregados de la cooperativa autenticada. Los importes usan el precio histórico y los meses la zona America/Argentina/Jujuy.
+      operationId: obtenerResumenVentas
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Desde'
+        - $ref: '#/components/parameters/Hasta'
+      responses:
+        '200':
+          description: Totales generales, por producto y por mes dentro del intervalo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenVentasResponse'
+        '400':
+          description: Fechas inválidas o intervalo vacío.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Sesión no válida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: El usuario no tiene rol cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Error interno al consultar las ventas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
 components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: feria.sid
+  parameters:
+    Desde:
+      name: desde
+      in: query
+      required: true
+      description: Fecha inclusiva, YYYY-MM-DD, interpretada en America/Argentina/Jujuy.
+      schema:
+        type: string
+        format: date
+    Hasta:
+      name: hasta
+      in: query
+      required: true
+      description: Límite exclusivo, YYYY-MM-DD, interpretado en America/Argentina/Jujuy; debe ser posterior a desde.
+      schema:
+        type: string
+        format: date
   schemas:
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, contrasena]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        contrasena:
+          type: string
+          minLength: 1
+          writeOnly: true
+    SesionResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [usuario]
+          properties:
+            usuario:
+              $ref: '#/components/schemas/UsuarioAutenticado'
+    UsuarioAutenticado:
+      type: object
+      required: [usuarioId, nombre, email, rol]
+      properties:
+        usuarioId:
+          type: integer
+          format: int32
+          minimum: 1
+        nombre:
+          type: string
+        email:
+          type: string
+          format: email
+        rol:
+          type: string
+          enum: [comprador, cooperativa]
+    ProductoNuevo:
+      type: object
+      additionalProperties: false
+      required: [nombre, precio, stock]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 150
+        descripcion:
+          type: string
+        precio:
+          type: string
+          pattern: '^\d{1,10}(?:\.\d{1,2})?$'
+        stock:
+          type: integer
+          format: int32
+          minimum: 0
+    ProductoActualizacion:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 150
+        descripcion:
+          type: string
+        precio:
+          type: string
+          pattern: '^\d{1,10}(?:\.\d{1,2})?$'
+        stock:
+          type: integer
+          format: int32
+          minimum: 0
+    ProductoGestion:
+      type: object
+      required: [id, nombre, descripcion, precio, stock, activo]
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        nombre:
+          type: string
+          maxLength: 150
+        descripcion:
+          type: string
+        precio:
+          type: string
+          pattern: '^\d{1,10}\.\d{2}$'
+        stock:
+          type: integer
+          format: int32
+          minimum: 0
+        activo:
+          type: boolean
+    ProductoGestionResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [producto]
+          properties:
+            producto:
+              $ref: '#/components/schemas/ProductoGestion'
+    PedidosResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [pedidos]
+          properties:
+            pedidos:
+              type: array
+              items:
+                $ref: '#/components/schemas/Pedido'
+    PedidoResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [pedido]
+          properties:
+            pedido:
+              $ref: '#/components/schemas/Pedido'
+    Pedido:
+      type: object
+      required: [id, compradorId, cooperativaId, estado, confirmadoEn, preparadoEn, entregadoEn, moneda, lineas, total]
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        compradorId:
+          type: integer
+          format: int32
+          minimum: 1
+        cooperativaId:
+          type: integer
+          format: int32
+          minimum: 1
+        estado:
+          type: string
+          enum: [recibido, preparado, entregado]
+        confirmadoEn:
+          type: string
+          format: date-time
+        preparadoEn:
+          type: string
+          format: date-time
+          nullable: true
+        entregadoEn:
+          type: string
+          format: date-time
+          nullable: true
+        moneda:
+          type: string
+          enum: [ARS]
+        lineas:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineaPedidoConfirmada'
+        total:
+          type: string
+          pattern: '^\d+\.\d{2}$'
+    CambioEstadoPedido:
+      type: object
+      additionalProperties: false
+      required: [estado]
+      properties:
+        estado:
+          type: string
+          enum: [recibido, preparado, entregado]
+    ResumenVentasResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [unidadesVendidas, importeTotal, productos, meses]
+          properties:
+            unidadesVendidas:
+              type: string
+              pattern: '^\d+$'
+            importeTotal:
+              type: string
+              pattern: '^\d+\.\d{2}$'
+            productos:
+              type: array
+              items:
+                type: object
+                required: [productoId, nombre, unidades, importe]
+                properties:
+                  productoId:
+                    type: integer
+                    format: int32
+                  nombre:
+                    type: string
+                  unidades:
+                    type: string
+                    pattern: '^\d+$'
+                  importe:
+                    type: string
+                    pattern: '^\d+\.\d{2}$'
+            meses:
+              type: array
+              items:
+                type: object
+                required: [mes, unidades, importe]
+                properties:
+                  mes:
+                    type: string
+                    format: date
+                    description: Primer día del mes calendario de Jujuy.
+                  unidades:
+                    type: string
+                    pattern: '^\d+$'
+                  importe:
+                    type: string
+                    pattern: '^\d+\.\d{2}$'
+    ApiErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
     HealthResponse:
       type: object
       required:

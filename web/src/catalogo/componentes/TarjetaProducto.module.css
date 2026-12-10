@@ -50,3 +50,21 @@
   background-color: #f5e9e4;
   color: #702f20;
 }
+
+.botonAgregar {
+  width: 100%;
+  min-height: 2.7rem;
+  margin-top: 1rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: #35594b;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botonAgregar:disabled {
+  background: #9da69f;
+  cursor: not-allowed;
+}

@@ -1,0 +1,218 @@
+main
+ M .github/workflows/ci.yml
+ M README.md
+ M api/src/app.ts
+ M api/src/middleware/pedidos.middleware.ts
+ M api/src/rutas/pedidos.rutas.ts
+ M api/src/rutas/productos.rutas.ts
+ M api/src/server.ts
+ M api/tests/integracion/pedidos.integration.ts
+ M docs/openapi.yaml
+ M web/src/App.module.css
+ M web/src/App.test.tsx
+ M web/src/App.tsx
+ M web/src/app/store.ts
+ M web/src/catalogo/componentes/Catalogo.tsx
+ M web/src/catalogo/componentes/TarjetaProducto.module.css
+ M web/src/catalogo/componentes/TarjetaProducto.test.tsx
+ M web/src/catalogo/componentes/TarjetaProducto.tsx
+?? api/db/migrations/003_sesiones.sql
+?? api/scripts/
+?? api/src/autenticacion/
+?? api/src/controladores/pedidos-gestion.controlador.ts
+?? api/src/controladores/productos-gestion.controlador.ts
+?? api/src/controladores/ventas.controlador.ts
+?? api/src/repositorios/pedidos-gestion.repositorio.ts
+?? api/src/repositorios/productos-gestion.repositorio.ts
+?? api/src/repositorios/ventas.repositorio.ts
+?? api/src/rutas/ventas.rutas.ts
+?? api/src/servicios/pedidos-gestion.servicio.ts
+?? api/src/servicios/productos-gestion.servicio.ts
+?? api/src/servicios/ventas.servicio.ts
+?? api/src/tipos/pedidos-gestion.ts
+?? api/src/tipos/productos-gestion.ts
+?? api/src/tipos/ventas.ts
+?? api/src/utilidades/credenciales.ts
+?? api/tests/autenticacion.http.test.ts
+?? api/tests/credenciales.test.ts
+?? api/tests/pedidos-gestion.http.test.ts
+?? api/tests/productos-gestion.http.test.ts
+?? api/tests/ventas.http.test.ts
+?? api/tests/ventas.servicio.test.ts
+?? docs/bitacora-m6.md
+?? docs/plan.md
+?? web/src/carrito/carritoSlice.test.ts
+?? web/src/carrito/carritoSlice.ts
+?? web/src/servicios/
+141b152 Merge pull request #3 from Sonqo-Toconas/m5/automatizacion
+26587e0 docs: complete M5 automation evidence and reflection
+cef5aaf Revert "test: demonstrate controlled CI failure"
+6b88562 test: demonstrate controlled CI failure
+4cba75b fix: preserve behavior after lint adjustments
+ .github/workflows/ci.yml                           |   3 +
+ README.md                                          |  28 +-
+ api/src/app.ts                                     |  34 +-
+ api/src/middleware/pedidos.middleware.ts           |  23 +
+ api/src/rutas/pedidos.rutas.ts                     |  31 +
+ api/src/rutas/productos.rutas.ts                   |  58 +-
+ api/src/server.ts                                  |  35 +-
+ api/tests/integracion/pedidos.integration.ts       | 112 ++++
+ docs/openapi.yaml                                  | 669 ++++++++++++++++++++-
+ web/src/App.module.css                             | 347 ++++++++++-
+ web/src/App.test.tsx                               | 145 ++++-
+ web/src/App.tsx                                    | 384 +++++++++++-
+ web/src/app/store.ts                               |  14 +-
+ web/src/catalogo/componentes/Catalogo.tsx          |  13 +-
+ .../componentes/TarjetaProducto.module.css         |  18 +
+ .../catalogo/componentes/TarjetaProducto.test.tsx  |  18 +-
+ web/src/catalogo/componentes/TarjetaProducto.tsx   |  13 +-
+ 17 files changed, 1850 insertions(+), 95 deletions(-)
+npm notice run feria-andina-api@0.2.0 check
+npm notice run npm run lint && npm run typecheck && npm test && npm run build
+npm warn Unknown env config "global-ignore-file". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> feria-andina-api@0.2.0 lint
+> eslint .
+
+npm warn Unknown env config "global-ignore-file". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> feria-andina-api@0.2.0 typecheck
+> tsc --project tsconfig.json --noEmit
+
+npm warn Unknown env config "global-ignore-file". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> feria-andina-api@0.2.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/api[39m
+
+ [32mÔ£ô[39m tests/entorno.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.repositorio.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32mÔ£ô[39m tests/importes.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.validacion.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32mÔ£ô[39m tests/ventas.servicio.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.servicio.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+ [32mÔ£ô[39m tests/credenciales.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 173[2mms[22m[39m
+stderr | tests/pedidos-gestion.http.test.ts > gesti├│n HTTP de pedidos > no permite a compradores avanzar estados y conserva 404 para pedidos ajenos
+{"evento":"ACCESO_NO_AUTORIZADO","metodo":"POST","ruta":"/api/pedidos","estado":403,"fecha":"2026-12-10T04:37:07.297Z"}
+
+stderr | tests/ventas.http.test.ts > GET /api/ventas > rechaza solicitudes an├│nimas y compradores
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-10T04:37:07.304Z"}
+
+stderr | tests/ventas.http.test.ts > GET /api/ventas > rechaza solicitudes an├│nimas y compradores
+{"evento":"ACCESO_NO_AUTORIZADO","metodo":"POST","ruta":"/api/pedidos","estado":403,"fecha":"2026-12-10T04:37:07.309Z"}
+
+ [32mÔ£ô[39m tests/ventas.http.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 59[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.seguridad.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 128[2mms[22m[39m
+stderr | tests/pedidos-gestion.http.test.ts > gesti├│n HTTP de pedidos > rechaza acceso an├│nimo al historial
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-10T04:37:07.379Z"}
+
+ [32mÔ£ô[39m tests/pedidos-gestion.http.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 134[2mms[22m[39m
+ [32mÔ£ô[39m tests/app.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 136[2mms[22m[39m
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > falla cerrado con 401 si no se inyecta un resolvedor
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-10T04:37:07.393Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > falla cerrado si el resolvedor de identidad produce un error
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-10T04:37:07.399Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza con 401 una identidad ausente
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-10T04:37:07.406Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza con 401 una identidad inv├ílida
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-10T04:37:07.411Z"}
+
+ [32mÔ£ô[39m tests/productos-gestion.http.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 163[2mms[22m[39m
+ [32mÔ£ô[39m tests/autenticacion.http.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 163[2mms[22m[39m
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza con 401 una rol inv├ílido
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-10T04:37:07.416Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > rechaza cooperativas con 403 antes de parsear JSON
+{"evento":"ACCESO_NO_AUTORIZADO","metodo":"POST","ruta":"/api/pedidos","estado":403,"fecha":"2026-12-10T04:37:07.422Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > no permite suplantar comprador con cabeceras arbitrarias
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-10T04:37:07.427Z"}
+
+stderr | tests/pedidos.http.test.ts > POST /api/pedidos > responde 401 a JSON malformado an├│nimo antes de procesar el body
+{"evento":"ACCESO_NO_AUTENTICADO","metodo":"POST","ruta":"/api/pedidos","estado":401,"fecha":"2026-12-10T04:37:07.432Z"}
+
+ [32mÔ£ô[39m tests/productos.test.ts [2m([22m[2m44 tests[22m[2m)[22m[32m 217[2mms[22m[39m
+ [32mÔ£ô[39m tests/pedidos.http.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 252[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m      Tests [22m [1m[32m161 passed[39m[22m[90m (161)[39m
+[2m   Start at [22m 01:37:04
+[2m   Duration [22m 2.54s[2m (import 70%, transform 21%, tests 9%, worker 1%)[22m
+
+npm warn Unknown env config "global-ignore-file". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> feria-andina-api@0.2.0 build
+> tsc --project tsconfig.build.json
+
+API: 0
+npm notice run feria-andina-web@0.2.0 check
+npm notice run npm run lint && npm run typecheck && npm test && npm run build
+npm warn Unknown env config "global-ignore-file". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> feria-andina-web@0.2.0 lint
+> eslint .
+
+npm warn Unknown env config "global-ignore-file". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> feria-andina-web@0.2.0 typecheck
+> tsc --noEmit
+
+npm warn Unknown env config "global-ignore-file". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> feria-andina-web@0.2.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/web[39m
+
+ [32mÔ£ô[39m src/servicios/feriaApi.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32mÔ£ô[39m src/carrito/calcularTotal.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32mÔ£ô[39m src/carrito/calcularTotal.comparativa.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/productosApi.test.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+ [32mÔ£ô[39m src/carrito/carritoSlice.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/catalogoSlice.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32mÔ£ô[39m src/app/store.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 86[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/componentes/TarjetaProducto.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[32m 120[2mms[22m[39m
+ [32mÔ£ô[39m src/App.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 378[2mms[22m[39m
+ [32mÔ£ô[39m src/catalogo/componentes/Catalogo.test.tsx [2m([22m[2m20 tests[22m[2m)[22m[33m 616[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m      Tests [22m [1m[32m109 passed[39m[22m[90m (109)[39m
+[2m   Start at [22m 01:37:27
+[2m   Duration [22m 8.96s[2m (environment 73%, import 16%, transform 7%, tests 4%)[22m
+
+npm warn Unknown env config "global-ignore-file". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> feria-andina-web@0.2.0 build
+> tsc --noEmit && vite build
+
+[36mvite v8.4.2 [32mbuilding client environment for production...[36m[39m
+transforming...
+Ô£ô 37 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.41 kB Ôöé gzip:  0.27 kB
+dist/assets/index-QMp_GJRU.css    8.60 kB Ôöé gzip:  2.45 kB
+dist/assets/index-BwAjGCfe.js   268.02 kB Ôöé gzip: 84.51 kB
+
+[32mÔ£ô built in 1.68s[39m
+WEB: 0
+npm notice run feria-andina-api@0.2.0 test:integration
+npm notice run vitest run --config vitest.integracion.config.ts
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/feria-andina/api[39m
+
+ [32mÔ£ô[39m tests/integracion/pedidos.integration.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 593[2mms[22m[39m
+ [32mÔ£ô[39m tests/integracion/productos.integration.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 174[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m33 passed[39m[22m[90m (33)[39m
+[2m   Start at [22m 01:37:40
+[2m   Duration [22m 2.52s[2m (import 49%, tests 36%, transform 15%, worker 1%)[22m
+
+Integracion: 0

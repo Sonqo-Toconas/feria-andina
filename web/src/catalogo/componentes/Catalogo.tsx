@@ -2,16 +2,19 @@ import { useEffect, useState } from "react";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { cargarProductos } from "../catalogoSlice";
 import type { CooperativaDemo } from "../cooperativasDemo";
+import type { Producto } from "../tipos";
 import TarjetaProducto from "./TarjetaProducto";
 import estilos from "./Catalogo.module.css";
 
 interface CatalogoProps {
   cooperativas: CooperativaDemo[];
+  alAgregar?: (producto: Producto) => void;
+  recarga?: number;
 }
 
 const MAXIMO_INTEGER = 2_147_483_647;
 
-export default function Catalogo({ cooperativas }: CatalogoProps) {
+export default function Catalogo({ cooperativas, alAgregar, recarga = 0 }: CatalogoProps) {
   const dispatch = useAppDispatch();
   const estadoCatalogo = useAppSelector((state) => state.catalogo);
   const [cooperativaId, setCooperativaId] = useState<number | null>(
@@ -58,7 +61,7 @@ export default function Catalogo({ cooperativas }: CatalogoProps) {
     );
 
     return () => solicitud.abort();
-  }, [cooperativaSeleccionadaId, dispatch, intento, pagina]);
+  }, [cooperativaSeleccionadaId, dispatch, intento, pagina, recarga]);
 
   function alCambiarCooperativa(evento: React.ChangeEvent<HTMLSelectElement>) {
     const nuevoId = Number(evento.currentTarget.value);
@@ -127,7 +130,11 @@ export default function Catalogo({ cooperativas }: CatalogoProps) {
               {productos.length > 0 ? (
                 <div className={estilos.grilla}>
                   {productos.map((producto) => (
-                    <TarjetaProducto key={producto.id} producto={producto} />
+                    <TarjetaProducto
+                      key={producto.id}
+                      producto={producto}
+                      alAgregar={alAgregar}
+                    />
                   ))}
                 </div>
               ) : (

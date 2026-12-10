@@ -177,3 +177,16 @@ Las entradas siguientes son **resúmenes retrospectivos** derivados de bitácora
 Se incorporaron scripts `lint` y `check` para API y web, junto con un workflow de CI para pull requests y el prompt `/describir-pr`. Este último se utilizó al preparar el PR #3, pero su primera respuesta careció de acceso al diff y al historial; no produjo una descripción satisfactoria. En GitHub Actions, la ejecución inicial pasó, RED detectó la expectativa alterada intencionalmente en una prueba del carrito y GREEN aprobó tras revertirla, con 242 pruebas ordinarias. La instalación limpia conserva la limitación documentada en [Bitácora M5](bitacora-m5.md); la integración PostgreSQL permanece pendiente.
 
 El registro general está en [Bitácora de desarrollo](bitacora.md); el detalle técnico del cierre se encuentra en [Bitácora M5](bitacora-m5.md).
+
+## M6 — Cierre del MVP (P039–P042)
+
+Los resúmenes siguientes se limitan a las consignas y evidencias recuperables en el repositorio y el historial local disponible. No se reconstruyen textos literales cuando no están conservados.
+
+| ID | Resumen verificable | Resultado / evidencia |
+|---|---|---|
+| P039 | Pendiente de documentación: no se encontró el prompt ni un registro que permita identificar con certeza su objetivo. | No se atribuye ninguna actividad. |
+| P040 | Pendiente de documentación: no se encontró el prompt ni un registro que permita identificar con certeza su objetivo. | No se atribuye ninguna actividad. |
+| P041 | Diagnosticar y corregir el error al cambiar un pedido a `preparado`, verificando la persistencia de estado y fechas contra PostgreSQL. | La actualización conjunta respeta `pedidos_fechas_estado_coherentes_ck`; la prueba de integración cubre el ciclo de estados y la fecha persistida. [Bitácora M6](bitacora-m6.md). |
+| P042 | Cerrar la documentación del proyecto, cotejar el contrato OpenAPI y el CI, registrar la verificación final y revisar riesgos de publicación sin modificar lógica, pruebas ni dependencias. | Documentación final y revisión de seguridad; resultados: 303 pruebas aprobadas, lint, typecheck y build con código 0, según la solicitud del desarrollador. [Bitácora M6](bitacora-m6.md). |
+
+No se dispone de las estimaciones ni los tiempos personales de ejecución de P039–P042. Se dejan pendientes en lugar de inferirlos a partir de tiempos de pruebas o de comandos.

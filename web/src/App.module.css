@@ -2,6 +2,7 @@
   display: flex;
   min-height: 100vh;
   flex-direction: column;
+  background: #f5f4ef;
 }
 
 .contenedor {
@@ -10,58 +11,352 @@
 }
 
 .encabezado {
-  padding-block: 2rem;
-  border-bottom: 1px solid var(--color-borde);
-  background-color: var(--color-superficie);
+  padding: 1rem max(1rem, calc((100% - 68rem) / 2));
+  border-bottom: 1px solid #d5d4cb;
+  background: #173c35;
+  color: #fffdf6;
 }
 
-.titulo {
-  margin: 0;
-  font-size: 1.75rem;
-  line-height: 1.2;
+.barra,
+.identidad,
+.navegacion,
+.pedidoCabecera,
+.accionesFormulario,
+.resumen,
+.camposNumericos,
+.filtros,
+.indicadores {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
-.descripcion {
-  max-width: 42rem;
-  margin: 0.75rem 0 0;
-  color: var(--color-texto-secundario);
-  line-height: 1.6;
+.marca {
+  color: inherit;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .contenido {
   width: min(100% - 2rem, 68rem);
   flex: 1;
   margin-inline: auto;
-  padding-block: 2.5rem;
+  padding-block: 2rem 3rem;
 }
 
-.seccion {
+.navegacion {
+  justify-content: flex-start;
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.enlace,
+.enlaceActivo {
+  flex: 0 0 auto;
+  padding: 0.65rem 0.8rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #e3ebe5;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.enlaceActivo {
+  border-bottom-color: #e5b848;
+  color: #fff;
+}
+
+.tituloVista {
+  margin: 0 0 1.25rem;
+  color: #173c35;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.8rem;
+}
+
+.panelLogin {
+  width: min(100%, 28rem);
+  margin: 5vh auto;
+  padding: 2rem;
+  border-top: 5px solid #c18b26;
+  background: #fffdf8;
+  box-shadow: 0 8px 26px #173c3517;
+}
+
+.panelLogin h1 {
+  margin: 0;
+  color: #173c35;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 2rem;
+}
+
+.sobrelinea {
+  color: #a76e16;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.textoSecundario,
+.vacio,
+.fila p,
+.pedido > p {
+  color: #5b625b;
+}
+
+.formulario,
+.formularioProducto {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.formulario {
+  margin-top: 1.5rem;
+}
+
+.formulario input,
+.formularioProducto input,
+.formularioProducto textarea,
+.filtros input,
+.cantidad input {
   width: 100%;
+  min-height: 2.7rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #aeb8ad;
+  border-radius: 3px;
+  background: #fff;
+  color: #20252b;
+  font: inherit;
+}
+
+.formulario label,
+.formularioProducto label,
+.filtros label,
+.cantidad {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.formulario label:not(:first-child) {
+  margin-top: 0.5rem;
+}
+
+.formularioProducto {
+  max-width: 42rem;
+  margin-bottom: 2.5rem;
+  padding: 1.25rem;
+  border: 1px solid #d5d4cb;
+  background: #fffdf8;
+}
+
+.formularioProducto h2,
+.fila h2,
+.pedido h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.formularioProducto textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.camposNumericos > label {
+  flex: 1;
+  margin-top: 0.5rem;
+}
+
+.accionesFormulario {
+  justify-content: flex-start;
+  margin-top: 0.5rem;
+}
+
+.botonPrimario,
+.botonSecundario,
+.botonPeligro {
+  min-height: 2.5rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.botonPrimario {
+  color: #fff;
+  background: #235a48;
+}
+
+.botonSecundario {
+  border-color: #b6b9ae;
+  color: #263d33;
+  background: transparent;
+}
+
+.botonPeligro {
+  border-color: #bd6e5f;
+  color: #8e3429;
+  background: #fff9f6;
+}
+
+.botonPrimario:disabled,
+.botonSecundario:disabled,
+.botonPeligro:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.lista {
+  display: grid;
+  border-top: 1px solid #d5d4cb;
+}
+
+.fila,
+.pedido {
+  padding: 1rem 0;
+  border-bottom: 1px solid #d5d4cb;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.fila > div:first-child {
+  min-width: 8rem;
+  flex: 1;
+}
+
+.fila p {
+  margin: 0.35rem 0 0;
+}
+
+.cantidad {
+  width: 6rem;
+}
+
+.cantidad input {
+  min-height: 2.3rem;
+}
+
+.resumen {
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
+.pedido {
+  padding-inline: 0.25rem;
+}
+
+.pedidoCabecera {
+  justify-content: flex-start;
+}
+
+.pedido ul {
+  padding-left: 1.25rem;
+  line-height: 1.8;
+}
+
+.estado {
+  padding: 0.25rem 0.55rem;
+  border-radius: 2px;
+  color: #244b3b;
+  background: #e3ece2;
+  font-size: 0.85rem;
 }
 
 .subtitulo {
-  margin: 0 0 1rem;
-  font-size: 1.35rem;
-  line-height: 1.3;
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1.2rem;
+}
+
+.filtros {
+  justify-content: flex-start;
+  align-items: flex-end;
+  max-width: 40rem;
+  margin-bottom: 1.5rem;
+}
+
+.indicadores {
+  justify-content: flex-start;
+  gap: 2rem;
+  border-block: 1px solid #d5d4cb;
+}
+
+.indicadores p {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.indicadores span {
+  color: #5b625b;
+  font-size: 0.9rem;
+}
+
+.indicadores strong {
+  color: #173c35;
+  font-size: 1.4rem;
+}
+
+.error {
+  color: #9c3025;
 }
 
 .pie {
   padding-block: 1.25rem;
-  border-top: 1px solid var(--color-borde);
-  color: var(--color-texto-secundario);
-}
-
-.pie p {
-  margin: 0;
+  border-top: 1px solid #d5d4cb;
+  color: #5b625b;
   font-size: 0.9rem;
 }
 
 @media (min-width: 48rem) {
+  .contenido {
+    padding-block: 2.5rem 4rem;
+  }
+}
+
+@media (max-width: 38rem) {
   .encabezado {
-    padding-block: 2.5rem;
+    padding-inline: 1rem;
   }
 
-  .contenido {
-    padding-block: 3.5rem;
+  .identidad {
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .fila {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .fila > div:first-child {
+    flex-basis: 100%;
+  }
+
+  .camposNumericos,
+  .filtros,
+  .indicadores {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .resumen {
+    align-items: flex-end;
+    flex-direction: column;
+  }
+
+  .panelLogin {
+    padding: 1.4rem;
   }
 }
