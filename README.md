@@ -161,8 +161,10 @@ Para desarrollar, iniciar el backend con `npm start` en una terminal y el fronte
 - [x] M2 — Prompt Engineering para Desarrollo.
 - [x] M3 — Desarrollo asistido por IA y catálogo implementado.
 - [x] M4 — Calidad de Software con IA.
-- [ ] M5 — Automatización del ciclo de desarrollo.
+- [x] M5 — Automatización del ciclo de desarrollo (cierre técnico documentado en el PR #3).
 - [ ] M6 — Proyecto integrador.
+
+M5 incorpora lint y typecheck, pruebas y build como gates de CI para pull requests; la evidencia RED/GREEN y las limitaciones de verificación están en la [bitácora M5](docs/bitacora-m5.md). El cierre técnico no incluye despliegue ni pruebas de integración PostgreSQL.
 
 ## Documentación
 

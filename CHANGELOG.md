@@ -12,7 +12,8 @@ Todos los cambios relevantes de Feria Andina se documentan en este archivo sigui
 - Confirmación transaccional de pedidos con validación estricta, control de stock e importes decimales exactos.
 - Aplicación web con catálogo de productos, carga asíncrona y estados de interfaz.
 - Pruebas unitarias y de integración para el catálogo y los pedidos.
-- Workflow de CI para pull requests a `main`, ESLint para ambos paquetes y prompt de descripción de PR.
+- Scripts `lint` y `check` para API y web, ESLint en ambos paquetes y workflow de CI para pull requests a `main` con gates de instalación, lint, typecheck, tests ordinarios y build.
+- Prompt `/describir-pr` para apoyar la redacción de pull requests.
 
 ### Changed
 
@@ -25,6 +26,7 @@ Todos los cambios relevantes de Feria Andina se documentan en este archivo sigui
 
 ### Tests
 
+- En el PR #3, CI verificó una ejecución inicial aprobada, una ejecución RED con fallo deliberado de una prueba frontend y una ejecución GREEN aprobada con 242 pruebas ordinarias; [detalle y enlaces](docs/bitacora-m5.md).
 - Las suites cubren casos borde de stock, importes, concurrencia, rollback y validación del body de pedidos. Estos casos comprobados describen cobertura de pruebas; no se presentan por sí mismos como errores corregidos.
 
 ### Documentation
