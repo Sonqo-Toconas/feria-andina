@@ -1,0 +1,361 @@
+openapi: 3.0.3
+info:
+  title: Feria Andina API
+  version: 0.2.0
+  description: API implementada para salud, consulta del catálogo y confirmación de pedidos. El servidor todavía no integra autenticación real; POST /pedidos falla cerrado con 401.
+servers:
+  - url: http://127.0.0.1:3001/api
+    description: Servidor local de desarrollo
+paths:
+  /health:
+    get:
+      summary: Comprobar disponibilidad HTTP
+      description: Responde desde la aplicación HTTP; no comprueba directamente la conexión a PostgreSQL.
+      operationId: obtenerHealth
+      responses:
+        '200':
+          description: La aplicación HTTP está disponible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: ok
+  /productos:
+    get:
+      summary: Listar productos activos de una cooperativa
+      description: Devuelve hasta 20 productos activos de la página solicitada, ordenados por ID ascendente. Los precios se expresan como números en ARS.
+      operationId: listarProductos
+      parameters:
+        - name: cooperativaId
+          in: query
+          required: true
+          description: ID entero positivo de una cuenta con rol cooperativa.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 2147483647
+          example: 1
+        - name: pagina
+          in: query
+          required: false
+          description: Número de página, comenzando en 1. Si se omite, se usa la primera página.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 2147483647
+            default: 1
+          example: 1
+      responses:
+        '200':
+          description: Lista de productos activos; puede estar vacía si la página no tiene resultados.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Producto'
+              example:
+                - id: 1
+                  nombre: Poncho tejido en telar
+                  precio: 48500
+                  stock: 4
+                - id: 2
+                  nombre: Manta de lana de llama
+                  precio: 62000
+                  stock: 0
+        '400':
+          description: Parámetros de consulta desconocidos, repetidos o inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                cooperativaInvalida:
+                  value:
+                    error: cooperativaId inválido
+                paginaInvalida:
+                  value:
+                    error: pagina inválida
+                parametroDesconocido:
+                  value:
+                    error: Parámetros de consulta inválidos
+        '404':
+          description: No existe una cooperativa con el ID indicado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Cooperativa no encontrada
+        '500':
+          description: Error interno al procesar la consulta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Error interno del servidor
+  /pedidos:
+    post:
+      summary: Confirmar un carrito
+      description: Crea un pedido por cooperativa representada y confirma todos los pedidos y descuentos de stock en una única transacción. Los precios se obtienen de PostgreSQL y se devuelven como cadenas decimales. El servidor actual no conecta autenticación y responde 401; no se acepta la identidad desde el body.
+      operationId: confirmarCarrito
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmarCarritoRequest'
+            example:
+              productos:
+                - productoId: 1
+                  cantidad: 2
+      responses:
+        '201':
+          description: Carrito confirmado; incluye un pedido por cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmarCarritoResponse'
+              example:
+                data:
+                  pedidos:
+                    - id: 15
+                      compradorId: 8
+                      cooperativaId: 1
+                      estado: recibido
+                      confirmadoEn: '2026-12-09T15:30:00.000Z'
+                      preparadoEn: null
+                      entregadoEn: null
+                      moneda: ARS
+                      lineas:
+                        - productoId: 1
+                          cantidad: 2
+                          precioUnitario: '48500.00'
+                          subtotal: '97000.00'
+                      total: '97000.00'
+        '400':
+          description: Body inválido, vacío, con campos desconocidos o productos duplicados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoErrorResponse'
+        '401':
+          description: No hay una identidad autenticada válida; es la respuesta actual del servidor sin autenticación integrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoErrorResponse'
+        '403':
+          description: La identidad no tiene el rol comprador.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoErrorResponse'
+        '404':
+          description: No se encontró uno o más productos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoErrorResponse'
+        '409':
+          description: Producto no disponible, stock insuficiente o conflicto concurrente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoErrorResponse'
+        '413':
+          description: El body supera el límite de 32 KiB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoErrorResponse'
+        '415':
+          description: Content-Type ausente o distinto de application/json.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoErrorResponse'
+        '500':
+          description: Error interno o servicio de pedidos no configurado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoErrorResponse'
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+    Producto:
+      type: object
+      required:
+        - id
+        - nombre
+        - precio
+        - stock
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        nombre:
+          type: string
+          maxLength: 150
+        precio:
+          type: number
+          minimum: 0
+          description: Precio actual en pesos argentinos.
+        stock:
+          type: integer
+          format: int32
+          minimum: 0
+    ConfirmarCarritoRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - productos
+      properties:
+        productos:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: Productos distintos; cada productoId debe aparecer una sola vez.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - productoId
+              - cantidad
+            properties:
+              productoId:
+                type: integer
+                format: int32
+                minimum: 1
+                maximum: 2147483647
+              cantidad:
+                type: integer
+                format: int32
+                minimum: 1
+                maximum: 2147483647
+    ConfirmarCarritoResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - pedidos
+          properties:
+            pedidos:
+              type: array
+              items:
+                $ref: '#/components/schemas/PedidoConfirmado'
+    PedidoConfirmado:
+      type: object
+      required:
+        - id
+        - compradorId
+        - cooperativaId
+        - estado
+        - confirmadoEn
+        - preparadoEn
+        - entregadoEn
+        - moneda
+        - lineas
+        - total
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        compradorId:
+          type: integer
+          format: int32
+          minimum: 1
+        cooperativaId:
+          type: integer
+          format: int32
+          minimum: 1
+        estado:
+          type: string
+          enum: [recibido]
+        confirmadoEn:
+          type: string
+          format: date-time
+        preparadoEn:
+          type: string
+          nullable: true
+        entregadoEn:
+          type: string
+          nullable: true
+        moneda:
+          type: string
+          enum: [ARS]
+        lineas:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineaPedidoConfirmada'
+        total:
+          type: string
+          pattern: '^\d+\.\d{2}$'
+    LineaPedidoConfirmada:
+      type: object
+      required:
+        - productoId
+        - cantidad
+        - precioUnitario
+        - subtotal
+      properties:
+        productoId:
+          type: integer
+          format: int32
+          minimum: 1
+        cantidad:
+          type: integer
+          format: int32
+          minimum: 1
+        precioUnitario:
+          type: string
+          pattern: '^\d+\.\d{2}$'
+        subtotal:
+          type: string
+          pattern: '^\d+\.\d{2}$'
+    PedidoErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+            - details
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string

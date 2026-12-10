@@ -81,7 +81,7 @@ export async function obtenerProductos(
     if (signal?.aborted || esErrorDeCancelacion(error)) {
       throw error;
     }
-    throw new Error("No se pudo conectar con el catálogo. Revisá tu conexión.");
+    throw new Error("No se pudo conectar con el catálogo. Revisá tu conexión.", { cause: error });
   }
 
   if (!respuesta.ok) {
@@ -95,7 +95,7 @@ export async function obtenerProductos(
     if (signal?.aborted || esErrorDeCancelacion(error)) {
       throw error;
     }
-    throw new Error("El servidor devolvió una respuesta inválida.");
+    throw new Error("El servidor devolvió una respuesta inválida.", { cause: error });
   }
 
   if (!esArregloDeProductos(datos)) {

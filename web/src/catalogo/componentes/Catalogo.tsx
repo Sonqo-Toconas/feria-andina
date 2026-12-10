@@ -42,6 +42,7 @@ export default function Catalogo({ cooperativas }: CatalogoProps) {
       cooperativas.length > 0 &&
       !cooperativas.some((cooperativa) => cooperativa.id === cooperativaId)
     ) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Sincroniza selección y página si cambian las opciones.
       setCooperativaId(cooperativas[0].id);
       setPagina(1);
     }

@@ -172,4 +172,8 @@ Las entradas siguientes son **resúmenes retrospectivos** derivados de bitácora
 | P032 | Consolidar la bitácora general y cerrar la documentación de M4. | No especificada en las fuentes consultadas. | Mantener separada la historia M1–M3 y respaldar las cifras con evidencias existentes. | Bitácoras y documentos de actividad enlazados; el cierre no declara preparación para producción. | [Bitácora general](bitacora.md), [Bitácora M4](bitacora-m4.md), [verificación final](evidencias/m4/verificacion-final.txt). |
 | P033 | Realizar ajustes documentales finales e incorporar la reflexión personal confirmada. | No especificada en las fuentes consultadas. | Conservar textualmente las respuestas confirmadas el 9 de diciembre de 2026; no convertir la propuesta de regla en autorización para editar AGENTS.md. | Ajustes retrospectivos documentados; no se atribuyen pruebas nuevas ni se presenta el proyecto como listo para producción. | [Bitácora M4](bitacora-m4.md), [Bitácora general](bitacora.md). |
 
-El registro académico general está en [Bitácora M4](bitacora-m4.md).
+## M5 — Automatización del ciclo de desarrollo
+
+Se incorporaron scripts `lint` y `check` para API y web, junto con un workflow de CI para pull requests y el prompt `/describir-pr`. Este último se utilizó al preparar el PR #3, pero su primera respuesta careció de acceso al diff y al historial; no produjo una descripción satisfactoria. En GitHub Actions, la ejecución inicial pasó, RED detectó la expectativa alterada intencionalmente en una prueba del carrito y GREEN aprobó tras revertirla, con 242 pruebas ordinarias. La instalación limpia conserva la limitación documentada en [Bitácora M5](bitacora-m5.md); la integración PostgreSQL permanece pendiente.
+
+El registro general está en [Bitácora de desarrollo](bitacora.md); el detalle técnico del cierre se encuentra en [Bitácora M5](bitacora-m5.md).

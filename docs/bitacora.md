@@ -1,3 +1,4 @@
+
 # Bitácora de desarrollo — Feria Andina
 
 Este documento registra las actividades, decisiones técnicas,
@@ -273,3 +274,16 @@ La evidencia de la prueba deliberadamente defectuosa, los diez criterios de deci
 - Resultados y decisiones: [Bitácora M4 · Calidad antes del deploy](bitacora-m4.md).
 
 La verificación final documentada registra 142 pruebas ordinarias de backend, 32 pruebas de integración PostgreSQL y 100 pruebas de frontend: 274 pruebas independientes aprobadas. Incluye evaluación de casos borde, dos refactorizaciones independientes, revisión histórica del PR #1, auditoría de seguridad, evidencias RED/GREEN y corrección de eventos de rechazo. Las limitaciones de autenticación y seguridad siguen pendientes; el estado no representa preparación para producción.
+
+---
+
+## Registro 007 — Cierre técnico de M5
+
+- Fecha: 09/12/2026.
+- Módulo: M5 — Automatización del ciclo de desarrollo.
+- PR: [#3](https://github.com/Sonqo-Toconas/feria-andina/pull/3), rama `m5/automatizacion`.
+- Commits RED/GREEN: `6b88562` / `cef5aaf`.
+
+El workflow de GitHub Actions aprobó en la ejecución inicial. La ejecución RED falló por la expectativa alterada intencionalmente en una prueba frontend, mientras backend aprobó sus 142 pruebas y frontend registró 99 aprobadas y una fallida. Tras revertir el cambio, GREEN aprobó instalación, lint, typecheck, tests y build en ambos paquetes, con 242 pruebas ordinarias.
+
+Se utilizó `/describir-pr`, pero su primera respuesta no tuvo acceso al diff ni al historial y no se considera una descripción satisfactoria. La limitación de `npm run check` en la instalación limpia y el estado pendiente de la integración PostgreSQL se conservan en la [bitácora M5](bitacora-m5.md). CI no ejecuta pruebas PostgreSQL ni despliega la aplicación.

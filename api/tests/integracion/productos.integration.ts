@@ -210,11 +210,13 @@ beforeAll(async () => {
       throw new AggregateError(
         [error, errorCierre],
         "Fallaron la preparación de catálogo y el cierre del pool.",
+        { cause: errorCierre },
       );
     }
     pool = undefined;
     throw new Error(
       "No se pudo preparar la integración; verificar PostgreSQL, la identidad de la base y el seed.",
+      { cause: error },
     );
   }
 });
