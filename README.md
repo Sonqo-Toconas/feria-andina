@@ -6,6 +6,22 @@ y artesanos de la Quebrada y la Puna jujeña.
 Proyecto integrador del curso AI Developer Accelerator
 & Professional Skills — Alkemy.
 
+## Portfolio profesional
+
+**Caso de estudio.** Las cooperativas de la Quebrada y la Puna jujeña necesitan vender sus productos sin comprometer más unidades de las disponibles y seguir cada pedido hasta la entrega.
+
+El MVP permite a los compradores consultar el catálogo, armar un carrito, confirmar pedidos y revisar su historial. Cada cooperativa gestiona sus productos y existencias, registra la preparación y entrega de pedidos y consulta las ventas por producto y mes.
+
+**Mi rol full stack.** Desarrollé el frontend en React y la API en Node.js con asistencia de IA. Para mantener la consistencia del stock, implementé la confirmación del pedido y el descuento de existencias en una única transacción de PostgreSQL. Si falta stock, se revierte toda la operación.
+
+**Uso crítico de IA.** Revisé las propuestas de la IA y validé los cambios con pruebas. En P041, PostgreSQL rechazaba el paso a `preparado` porque faltaba la fecha de preparación. Corregí la transición para guardar el estado y `preparado_en` en un único `UPDATE` y añadí una prueba de integración que recorre el pedido hasta la entrega.
+
+**Evidencias.** La verificación local final de M6 registró **303 pruebas aprobadas** (161 de backend, 109 de frontend y 33 de integración con PostgreSQL). El [pipeline de CI en GitHub Actions](https://github.com/Sonqo-Toconas/feria-andina/actions) ejecuta las pruebas ordinarias. Las de integración se ejecutan por separado.
+
+**Limitaciones.** El MVP no está desplegado en producción y no hay una medición completa del tiempo ahorrado con IA.
+
+[Demo técnica](https://drive.google.com/file/d/1uozqoYIygh0mSv5A2ho71JELEezbZlst/view?usp=sharing) · [Pitch profesional](https://drive.google.com/file/d/1o6TtFqvByXqMftf4367-ZNE4-vJck6dq/view?usp=sharing) · [Bitácora M6](docs/bitacora-m6.md) · [Evidencia final](docs/evidencias/m6/verificacion-final.txt)
+
 ## Objetivo
 
 Desarrollar una plataforma que facilite la comercialización
